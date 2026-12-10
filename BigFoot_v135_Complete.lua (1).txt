@@ -1,0 +1,2647 @@
+-- BigFoot v1.3.5 Full Visual Replica UI + Complete Wired Runtime Engine
+-- Matches the exact layout, sub-tabs, card groupings, rounded pills, orange accents,
+-- and controls while keeping screen/map visual overrides off on load.
+
+local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VirtualUser = game:GetService("VirtualUser")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+
+local LocalPlayer = Players.LocalPlayer
+
+local function getGuiParent()
+	local ok, coreGui = pcall(function()
+		return game:GetService("CoreGui")
+	end)
+	if ok and coreGui then
+		return coreGui
+	end
+	return LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local guiParent = getGuiParent()
+if guiParent:FindFirstChild("BigFoot_v135_Replica") then
+	guiParent:FindFirstChild("BigFoot_v135_Replica"):Destroy()
+end
+
+getgenv().BigFootHub = getgenv().BigFootHub or {}
+local Hub = getgenv().BigFootHub
+
+Hub.Hooks = Hub.Hooks or {
+	OnToggleChanged = function(key, enabled, state) end,
+	OnSliderChanged = function(key, value, state) end,
+	OnDropdownChanged = function(key, value, state) end,
+	OnButtonClicked = function(actionId, state) end,
+	OnConfigAction = function(actionName, configName, state) end,
+}
+
+Hub.State = Hub.State or {
+	-- Home
+	ShowWatermark = true,
+	AutoLoadLastConfig = false,
+
+	-- Macro (Record / Play + Macro Maps)
+	NewMacroName = "",
+	MacroName = "summer_hunt",
+	MacroMap = "Summer Hunt",
+	MacroSpeed = 1,
+	MacroPlaying = false,
+	MacroRecording = false,
+	MacroLoop = true,
+	MacroEquipUnits = false,
+	MacroPlayBy = "Wave",
+	MacroLibrary = "Default",
+	MacroSellFarmOnWave = 0,
+	UseMacroMaps = false,
+	MacroStoryMap = "Planet Greenie",
+	MacroStoryAct = "Act 1",
+	UseInfiniteMaps = false,
+	MacroInfiniteSearch = "",
+	MacroInfiniteMap = "Planet Greenie",
+	MacroOtherMap = "Summer Hunt",
+	MacroAssignedName = "None",
+
+	-- Auto Play (All Modes & Event)
+	AutoPlay = false,
+	PathPosition = 30,
+	PathAfterLosses = 0,
+	PlacementSpacing = 1,
+	CoverAllLanes = false,
+	PlaceNearOtherBuffs = false,
+	WeatherAware = false,
+	ShowPlacementGrid = false,
+	FarmUnitsFirst = true,
+	AutoUpgrade = true,
+	UpgradeWhileSaving = false,
+	GriffinForm = false,
+	WalkLikeAPlayer = false,
+	MapPaths = false,
+	SelectedUnitSlot = "Slot 1",
+	SlotPlacePriority = 1,
+	SlotUpgradePriority = 1,
+	SlotPlaceFromWave = 0,
+	SlotUpgradeFromWave = 0,
+	SlotPathPosition = 30,
+	SlotPlaceOnHill = false,
+	Slot1MaxPlace = 10,
+	Slot2MaxPlace = 10,
+	Slot3MaxPlace = 10,
+	Slot4MaxPlace = 10,
+	Slot5MaxPlace = 10,
+	Slot6MaxPlace = 10,
+	Slot1MaxUpgrade = 15,
+	Slot2MaxUpgrade = 15,
+	Slot3MaxUpgrade = 15,
+	Slot4MaxUpgrade = 15,
+	Slot5MaxUpgrade = 15,
+	Slot6MaxUpgrade = 15,
+
+	-- Join (Story / Challenges, Party, Dungeon, Castle / Events, Teams, Swordsmith)
+	AutoJoinStory = false,
+	LegendStageMode = false,
+	StoryWorld = "Planet Greenie",
+	StoryAct = "Act 1",
+	StoryDifficulty = "Hard",
+	StoryMatchmaking = true,
+	AutoJoinChallenge = false,
+	AutoJoinDailyChallenge = false,
+	ChallengeMatchmaking = true,
+	Only9Drops = false,
+	SkipChallengeModifiers = false,
+
+	PartyEnabled = false,
+	PartyWhitelist = "",
+	PartyAutoAccept = false,
+
+	AutoJoinDungeon = false,
+	DungeonMatchmaking = true,
+	DungeonRoomPriority = "Fastest",
+	DungeonRoomTeam = "Team 1",
+	DungeonShopPriority = "Blessings",
+	AutoBuyDungeonShop = true,
+	AutoPickDungeonCurse = true,
+
+	AutoInfinityCastle = false,
+	CastleMatchmaking = true,
+	CastleNextFloor = 1,
+	CastleExactFloor = 1,
+	CastleDifficulty = "Normal",
+	AutoPortals = false,
+	PortalTier = "Tier 1",
+	AutoPickCards = false,
+	AutoOpenClearRewards = false,
+	NeverTakeCards = false,
+	NeverTakeEffects = false,
+	CardPriority1 = "None",
+	CardPriority2 = "None",
+	CardStatWeight = 50,
+
+	AutoJoinEventChallenge = true,
+	EventMatchmaking = true,
+	HuntSummerWeather = true,
+	HuntBingoMaps = false,
+	HuntSummerBanishes = false,
+	AutoArtifactRaid = false,
+	ArtifactMatchmaking = false,
+	ArtifactClaimRewards = false,
+	AutoJoinContracts = false,
+	ContractMatchmaking = false,
+
+	AutoEquipTeam = false,
+	SavedTeamSlot = "Team 1",
+
+	AutoSwordsmith = false,
+	AutoMistyTower = false,
+	AutoDefenses = false,
+	AutoForge = false,
+
+	-- Priority
+	PrioChallenge = 75,
+	PrioDailyChallenge = 85,
+	PrioContracts = 80,
+	PrioEvent = 95,
+	PrioRaids = 65,
+	PrioSwordsmith = 55,
+	PrioPortals = 50,
+	PrioDungeon = 70,
+	PrioRaid = 65,
+	PrioInfinityCastle = 60,
+	PrioMistyTower = 45,
+	PrioStoryInfinite = 40,
+
+	-- Game
+	AutoVoteStart = true,
+	AutoSkipWave = false,
+	AutoNext = false,
+	AutoRetry = false,
+	AutoLeave = false,
+	VoteToLoseXP = false,
+
+	BuffUptime = 100,
+	HundredPercentBuffUnit = false,
+	HundredPercentBuff = false,
+	WaitAfterInfSec = 5,
+	AutoAbility = false,
+	AbilityUnits = "All",
+	AbilityCastWhen = "Ready",
+	WaitForEnemiesSec = 2,
+	EnemiesOnMapAtLeast = 1,
+	SnowReaperBlizzard = false,
+	BlrFull = false,
+	MoveToAutoAim = false,
+
+	SellFarmOnWave = 25,
+	SellAllUnitsInfinity = 50,
+	LobbyOnInfiniteWave = 50,
+	LeaveWhenPlayersBelow = 2,
+	Modes = "Event Challenge",
+
+	AutoMahoraga = false,
+	MahoragaMode = "Balanced",
+	MahoragaAdaptOrder = "Adaptation 1 -> Adaptation 2",
+	MahoragaAddAdapt = "Slash",
+
+	-- Lobby
+	AutoClaimQuests = true,
+	AutoClaimMilestones = true,
+	AutoClaimSummerBingo = false,
+	AcceptEventQuests = false,
+	SellSkyPortalsTier = "None",
+
+	AutoBuyMerchant = false,
+	MerchantItem = "Star Remnant",
+	LobbyOnRestock = false,
+	AutoBuySummerMerchant = false,
+	SummerMerchantItem = "Summer Ticket",
+
+	AutoSellSkins = false,
+	SkinSellRarity = "Rare",
+	SkinNeverSell = false,
+	SkinKeepCopies = 1,
+	SkinAlwaysKeepOne = true,
+
+	AutoBuyGoldShop = false,
+	AutoBuyRaidShop = false,
+	AutoBuyGamblerShop = false,
+	AutoBuySummerShop = false,
+
+	AutoSummon = false,
+	SummonBanner = "Special",
+	SummonMode = "10x",
+	StopAt = "Mythic",
+
+	AutoCharms = false,
+	CharmTarget = "Damage",
+	AutoTraitReroll = false,
+	TraitTarget = "Sovereign",
+
+	-- Webhook
+	WebhookEnabled = false,
+	WebhookOnMatchEnd = true,
+	WebhookOnItemDrop = true,
+	PingOnRareDrop = false,
+	PingEveryone = false,
+	PingOnlyOnLess = 5,
+	WebhookUrl = "",
+	DiscordUserId = "",
+
+	-- Misc (Screen/map visual overrides stay false on load)
+	PauseAll = false,
+	AutoExecute = false,
+	AutoReconnect = true,
+	AntiAFK = true,
+	AutoRedeemCodes = false,
+	UltraFPSBoost = false,
+	BlackScreen = false,
+	DeleteMap = false,
+	DeleteEnemies = false,
+
+	-- Settings (Config + Autoload-mode + Menu + Theme)
+	ConfigName = "erika",
+	ConfigCodeInput = "",
+	SetAutoload = false,
+	AutoloadMode = false,
+	AutoloadSavedConfig = false,
+
+	AutoHideUIAfterExec = false,
+	TopBarTicker = true,
+	MobileToggleBtn = true,
+	DimBackground = false,
+	MenuWeather = "None",
+	WeatherArea = 50,
+	WeatherAmount = 50,
+	WeatherSize = 50,
+	DraggableCards = true,
+	CollapseSidebar = false,
+	AutoScaleToScreen = true,
+	UIScale = 100,
+	FontPreset = "Gotham",
+
+	ThemePreset = "BigFoot",
+	WindowGlow = true,
+	ElementGlow = true,
+	CardOpacity = 100,
+	WindowOpacity = 100,
+	AccentGradient = false,
+	GradientAngle = 45,
+	ShimmerEnabled = false,
+	WindowGradient = false,
+	BackgroundPreset = "Default",
+	PanelPreset = "Default",
+	ElementPreset = "Default",
+	OutlinePreset = "Default",
+	AccentColorName = "Amber",
+	Accent2ColorName = "Gold",
+	TextColorName = "Light",
+	DimTextColorName = "Muted",
+	RiskyColorName = "Crimson",
+	WallpaperPreset = "None",
+	IconPreset = "Default",
+	PatternPreset = "None",
+	CustomThemeName = "custom_1",
+	CustomThemeCode = "",
+
+	SavedConfigs = {
+		["erika"] = "{}",
+		["main"] = "{}",
+	},
+}
+
+local State = Hub.State
+State.UltraFPSBoost = false
+State.DeleteMap = false
+State.DeleteEnemies = false
+State.BlackScreen = false
+
+local CONFIG_DIR = "BigFoot_v135_Configs"
+
+local function trim(s)
+	if type(s) ~= "string" then return "" end
+	return s:gsub("^%s+", ""):gsub("%s+$", "")
+end
+
+local function ensureDir()
+	if makefolder and isfolder then
+		pcall(function()
+			if not isfolder(CONFIG_DIR) then
+				makefolder(CONFIG_DIR)
+			end
+		end)
+	end
+end
+
+local function getCfgFile(name)
+	local clean = trim(name)
+	if clean == "" then clean = "erika" end
+	return CONFIG_DIR .. "/" .. clean .. ".json", clean
+end
+
+local AUTOLOAD_META_FILE = CONFIG_DIR .. "/_autoload_meta.json"
+
+local function writeAutoloadMeta(cleanName)
+	if not writefile then return end
+	ensureDir()
+	local meta = {
+		ConfigName = cleanName or State.ConfigName or "erika",
+		SetAutoload = State.SetAutoload == true,
+		AutoloadMode = State.AutoloadMode == true,
+		AutoloadSavedConfig = State.AutoloadSavedConfig == true,
+		AutoLoadLastConfig = State.AutoLoadLastConfig == true,
+	}
+	pcall(function()
+		writefile(AUTOLOAD_META_FILE, HttpService:JSONEncode(meta))
+	end)
+end
+
+local function readAutoloadMeta()
+	if isfile and readfile then
+		local ok, res = pcall(function()
+			if isfile(AUTOLOAD_META_FILE) then
+				return HttpService:JSONDecode(readfile(AUTOLOAD_META_FILE))
+			end
+			return nil
+		end)
+		if ok and type(res) == "table" then
+			return res
+		end
+	end
+	return nil
+end
+
+local function syncAllControlVisuals()
+	for _, fn in ipairs(refreshCallbacks) do
+		pcall(fn)
+	end
+end
+
+local function saveConfig(name)
+	local path, clean = getCfgFile(name)
+	State.ConfigName = clean
+	local snap = {}
+	for k, v in pairs(State) do
+		if k ~= "SavedConfigs" then
+			snap[k] = v
+		end
+	end
+	local encoded = HttpService:JSONEncode(snap)
+	State.SavedConfigs[clean] = encoded
+	if writefile then
+		ensureDir()
+		pcall(function() writefile(path, encoded) end)
+	end
+	writeAutoloadMeta(clean)
+	pcall(function() Hub.Hooks.OnConfigAction("Save", clean, State) end)
+	return true, clean
+end
+
+local function loadConfig(name)
+	local path, clean = getCfgFile(name)
+	local raw = nil
+	if isfile and readfile then
+		pcall(function()
+			if isfile(path) then raw = readfile(path) end
+		end)
+	end
+	if not raw and State.SavedConfigs[clean] then
+		raw = State.SavedConfigs[clean]
+	end
+	if raw then
+		local ok, decoded = pcall(function() return HttpService:JSONDecode(raw) end)
+		if ok and type(decoded) == "table" then
+			for k, v in pairs(decoded) do
+				if k ~= "SavedConfigs" and k ~= "UltraFPSBoost" and k ~= "DeleteMap" and k ~= "DeleteEnemies" and k ~= "BlackScreen" then
+					State[k] = v
+				end
+			end
+			State.ConfigName = clean
+			applyThemeVisuals()
+			syncAllControlVisuals()
+			topHud.Visible = (State.ShowWatermark == true) and (State.TopBarTicker ~= false)
+			if State.AutoHideUIAfterExec then
+				mainWin.Visible = false
+			end
+			pcall(function() Hub.Hooks.OnConfigAction("Load", clean, State) end)
+			return true, clean
+		end
+	end
+	return false, clean
+end
+
+local function deleteConfig(name)
+	local path, clean = getCfgFile(name)
+	State.SavedConfigs[clean] = nil
+	if isfile and delfile then
+		pcall(function()
+			if isfile(path) then delfile(path) end
+		end)
+	end
+	pcall(function() Hub.Hooks.OnConfigAction("Delete", clean, State) end)
+	return true, clean
+end
+
+local Presets = {
+	BigFoot = {
+		Bg = Color3.fromRGB(22, 20, 19),
+		Sidebar = Color3.fromRGB(25, 23, 22),
+		Card = Color3.fromRGB(29, 27, 25),
+		Control = Color3.fromRGB(36, 33, 31),
+		DropBg = Color3.fromRGB(24, 22, 21),
+		Accent = Color3.fromRGB(236, 148, 63),
+		AccentSoft = Color3.fromRGB(64, 43, 24),
+		Border = Color3.fromRGB(48, 44, 41),
+		Text = Color3.fromRGB(242, 240, 238),
+		Sub = Color3.fromRGB(164, 159, 154),
+		Off = Color3.fromRGB(62, 58, 55),
+	},
+	Midnight = {
+		Bg = Color3.fromRGB(16, 18, 24),
+		Sidebar = Color3.fromRGB(20, 23, 30),
+		Card = Color3.fromRGB(24, 27, 35),
+		Control = Color3.fromRGB(31, 35, 45),
+		DropBg = Color3.fromRGB(19, 22, 29),
+		Accent = Color3.fromRGB(236, 148, 63),
+		AccentSoft = Color3.fromRGB(62, 44, 26),
+		Border = Color3.fromRGB(43, 48, 62),
+		Text = Color3.fromRGB(238, 241, 246),
+		Sub = Color3.fromRGB(148, 155, 168),
+		Off = Color3.fromRGB(54, 60, 74),
+	},
+	Amber = {
+		Bg = Color3.fromRGB(22, 18, 15),
+		Sidebar = Color3.fromRGB(27, 22, 18),
+		Card = Color3.fromRGB(31, 25, 20),
+		Control = Color3.fromRGB(39, 32, 26),
+		DropBg = Color3.fromRGB(25, 20, 16),
+		Accent = Color3.fromRGB(245, 145, 52),
+		AccentSoft = Color3.fromRGB(68, 44, 23),
+		Border = Color3.fromRGB(54, 43, 35),
+		Text = Color3.fromRGB(246, 240, 234),
+		Sub = Color3.fromRGB(168, 156, 145),
+		Off = Color3.fromRGB(66, 55, 45),
+	},
+}
+
+local Pal = {}
+for k, v in pairs(Presets.BigFoot) do Pal[k] = v end
+
+local function round(inst, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r or 6)
+	c.Parent = inst
+	return c
+end
+
+local function stroke(inst, col, th)
+	local s = Instance.new("UIStroke")
+	s.Color = col or Pal.Border
+	s.Thickness = th or 1
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = inst
+	return s
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "BigFoot_v135_Replica"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.DisplayOrder = 999
+screenGui.Parent = guiParent
+
+local blackOverlay = Instance.new("Frame")
+blackOverlay.Name = "BlackScreenOverlay"
+blackOverlay.Size = UDim2.fromScale(1, 1)
+blackOverlay.Position = UDim2.fromScale(0, 0)
+blackOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+blackOverlay.BorderSizePixel = 0
+blackOverlay.ZIndex = 900
+blackOverlay.Visible = false
+blackOverlay.Parent = screenGui
+
+local blackExitBtn = Instance.new("TextButton")
+blackExitBtn.Size = UDim2.fromOffset(156, 32)
+blackExitBtn.Position = UDim2.new(0.5, -78, 0.5, -16)
+blackExitBtn.BackgroundColor3 = Color3.fromRGB(32, 31, 31)
+blackExitBtn.TextColor3 = Pal.Text
+blackExitBtn.Font = Enum.Font.GothamBold
+blackExitBtn.TextSize = 11
+blackExitBtn.Text = "Disable Black Screen"
+blackExitBtn.ZIndex = 905
+blackExitBtn.Parent = blackOverlay
+round(blackExitBtn, 6)
+
+local topHud = Instance.new("Frame")
+topHud.Name = "BigFootTopHud"
+topHud.Size = UDim2.fromOffset(238, 20)
+topHud.Position = UDim2.new(0.5, -119, 0, 4)
+topHud.BackgroundColor3 = Color3.fromRGB(23, 21, 20)
+topHud.BorderSizePixel = 0
+topHud.ZIndex = 950
+topHud.Parent = screenGui
+round(topHud, 11)
+local topHudStroke = stroke(topHud, Pal.Border, 1)
+
+local topHudText = Instance.new("TextLabel")
+topHudText.Size = UDim2.new(1, -12, 1, 0)
+topHudText.Position = UDim2.fromOffset(6, 0)
+topHudText.BackgroundTransparency = 1
+topHudText.TextColor3 = Pal.Text
+topHudText.Font = Enum.Font.GothamMedium
+topHudText.TextSize = 10
+topHudText.Text = "BigFoot v1.3.5 | Anime Adventures   61 fps   99 ms"
+topHudText.ZIndex = 951
+topHudText.Parent = topHud
+
+local floatBtn = Instance.new("TextButton")
+floatBtn.Name = "FloatToggle"
+floatBtn.Size = UDim2.fromOffset(78, 25)
+floatBtn.Position = UDim2.fromOffset(10, 148)
+floatBtn.BackgroundColor3 = Pal.Sidebar
+floatBtn.TextColor3 = Pal.Text
+floatBtn.Font = Enum.Font.GothamBold
+floatBtn.TextSize = 11
+floatBtn.Text = "BigFoot"
+floatBtn.ZIndex = 960
+floatBtn.Parent = screenGui
+round(floatBtn, 6)
+local floatStroke = stroke(floatBtn, Pal.Border, 1)
+
+local mainWin = Instance.new("Frame")
+mainWin.Name = "MainWindow"
+mainWin.Size = UDim2.fromOffset(656, 364)
+mainWin.Position = UDim2.fromOffset(118, 38)
+mainWin.BackgroundColor3 = Pal.Bg
+mainWin.BorderSizePixel = 0
+mainWin.Active = true
+mainWin.Draggable = true
+mainWin.ZIndex = 920
+mainWin.Parent = screenGui
+round(mainWin, 8)
+local winStroke = stroke(mainWin, Pal.Border, 1)
+local winGrad = Instance.new("UIGradient")
+winGrad.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(224, 214, 204))
+winGrad.Rotation = State.GradientAngle
+winGrad.Enabled = State.AccentGradient
+winGrad.Parent = mainWin
+
+local uiScaleInst = Instance.new("UIScale")
+uiScaleInst.Scale = State.UIScale / 100
+uiScaleInst.Parent = mainWin
+
+floatBtn.MouseButton1Click:Connect(function()
+	mainWin.Visible = not mainWin.Visible
+end)
+
+local sidebarPanel = Instance.new("Frame")
+sidebarPanel.Size = UDim2.new(0, 134, 1, 0)
+sidebarPanel.BackgroundColor3 = Pal.Sidebar
+sidebarPanel.BorderSizePixel = 0
+sidebarPanel.ZIndex = 921
+sidebarPanel.Parent = mainWin
+round(sidebarPanel, 8)
+
+local brandLbl = Instance.new("TextLabel")
+brandLbl.Size = UDim2.new(1, -16, 0, 32)
+brandLbl.Position = UDim2.fromOffset(12, 2)
+brandLbl.BackgroundTransparency = 1
+brandLbl.TextColor3 = Pal.Text
+brandLbl.Font = Enum.Font.GothamBold
+brandLbl.TextSize = 12
+brandLbl.TextXAlignment = Enum.TextXAlignment.Left
+brandLbl.Text = "BigFoot"
+brandLbl.ZIndex = 922
+brandLbl.Parent = sidebarPanel
+
+local sideScroller = Instance.new("ScrollingFrame")
+sideScroller.Size = UDim2.new(1, -12, 1, -74)
+sideScroller.Position = UDim2.fromOffset(6, 36)
+sideScroller.BackgroundTransparency = 1
+sideScroller.BorderSizePixel = 0
+sideScroller.ScrollBarThickness = 0
+sideScroller.CanvasSize = UDim2.new(0, 0, 0, 320)
+sideScroller.ZIndex = 922
+sideScroller.Parent = sidebarPanel
+
+local sideList = Instance.new("UIListLayout")
+sideList.Padding = UDim.new(0, 2)
+sideList.SortOrder = Enum.SortOrder.LayoutOrder
+sideList.Parent = sideScroller
+
+local sideFooter = Instance.new("Frame")
+sideFooter.Size = UDim2.new(1, -12, 0, 26)
+sideFooter.Position = UDim2.new(0, 6, 1, -32)
+sideFooter.BackgroundColor3 = Pal.Control
+sideFooter.BorderSizePixel = 0
+sideFooter.ZIndex = 922
+sideFooter.Parent = sidebarPanel
+round(sideFooter, 6)
+local sideFooterStroke = stroke(sideFooter, Pal.Border, 1)
+
+local sideFooterLbl = Instance.new("TextLabel")
+sideFooterLbl.Size = UDim2.new(0.68, -6, 1, 0)
+sideFooterLbl.Position = UDim2.fromOffset(6, 0)
+sideFooterLbl.BackgroundTransparency = 1
+sideFooterLbl.TextColor3 = Pal.Text
+sideFooterLbl.Font = Enum.Font.GothamMedium
+sideFooterLbl.TextSize = 9
+sideFooterLbl.TextXAlignment = Enum.TextXAlignment.Left
+sideFooterLbl.TextTruncate = Enum.TextTruncate.AtEnd
+sideFooterLbl.Text = LocalPlayer.Name
+sideFooterLbl.ZIndex = 923
+sideFooterLbl.Parent = sideFooter
+
+local sideFooterBadge = Instance.new("TextLabel")
+sideFooterBadge.Size = UDim2.new(0.32, -6, 1, 0)
+sideFooterBadge.Position = UDim2.new(0.68, 0, 0, 0)
+sideFooterBadge.BackgroundTransparency = 1
+sideFooterBadge.TextColor3 = Pal.Sub
+sideFooterBadge.Font = Enum.Font.Gotham
+sideFooterBadge.TextSize = 9
+sideFooterBadge.TextXAlignment = Enum.TextXAlignment.Right
+sideFooterBadge.Text = "Free"
+sideFooterBadge.ZIndex = 923
+sideFooterBadge.Parent = sideFooter
+
+local topHeader = Instance.new("Frame")
+topHeader.Size = UDim2.new(1, -134, 0, 34)
+topHeader.Position = UDim2.fromOffset(134, 0)
+topHeader.BackgroundTransparency = 1
+topHeader.ZIndex = 921
+topHeader.Parent = mainWin
+
+local headerTitle = Instance.new("TextLabel")
+headerTitle.Size = UDim2.new(0, 120, 1, 0)
+headerTitle.Position = UDim2.fromOffset(12, 0)
+headerTitle.BackgroundTransparency = 1
+headerTitle.TextColor3 = Pal.Text
+headerTitle.Font = Enum.Font.GothamMedium
+headerTitle.TextSize = 11
+headerTitle.TextXAlignment = Enum.TextXAlignment.Left
+headerTitle.Text = "Home"
+headerTitle.ZIndex = 922
+headerTitle.Parent = topHeader
+
+local searchInput = Instance.new("TextBox")
+searchInput.Size = UDim2.new(0, 165, 0, 20)
+searchInput.Position = UDim2.new(1, -218, 0.5, -10)
+searchInput.BackgroundColor3 = Pal.Control
+searchInput.TextColor3 = Pal.Text
+searchInput.PlaceholderText = "Search"
+searchInput.PlaceholderColor3 = Pal.Sub
+searchInput.Text = ""
+searchInput.Font = Enum.Font.Gotham
+searchInput.TextSize = 10
+searchInput.ClearTextOnFocus = false
+searchInput.ZIndex = 922
+searchInput.Parent = topHeader
+round(searchInput, 5)
+local searchStroke = stroke(searchInput, Pal.Border, 1)
+
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.fromOffset(18, 18)
+minBtn.Position = UDim2.new(1, -44, 0.5, -9)
+minBtn.BackgroundColor3 = Pal.Control
+minBtn.TextColor3 = Pal.Sub
+minBtn.Font = Enum.Font.GothamBold
+minBtn.TextSize = 10
+minBtn.Text = "-"
+minBtn.ZIndex = 922
+minBtn.Parent = topHeader
+round(minBtn, 4)
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.fromOffset(18, 18)
+closeBtn.Position = UDim2.new(1, -22, 0.5, -9)
+closeBtn.BackgroundColor3 = Pal.Control
+closeBtn.TextColor3 = Pal.Text
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 10
+closeBtn.Text = "X"
+closeBtn.ZIndex = 922
+closeBtn.Parent = topHeader
+round(closeBtn, 4)
+
+minBtn.MouseButton1Click:Connect(function() mainWin.Visible = false end)
+closeBtn.MouseButton1Click:Connect(function() mainWin.Visible = false end)
+
+local contentArea = Instance.new("Frame")
+contentArea.Size = UDim2.new(1, -146, 1, -42)
+contentArea.Position = UDim2.fromOffset(140, 36)
+contentArea.BackgroundTransparency = 1
+contentArea.ZIndex = 921
+contentArea.Parent = mainWin
+
+local pages = {}
+local tabButtons = {}
+local cards = {}
+local refreshCallbacks = {}
+local activeTabName = "Home"
+local orderCounter = 0
+
+local function nextOrder()
+	orderCounter += 1
+	return orderCounter
+end
+
+local function makeColumnCard(parent, name, posX, widthScale, widthOffset)
+	local card = Instance.new("Frame")
+	card.Name = name .. "_Card"
+	card.Size = UDim2.new(widthScale, widthOffset, 1, 0)
+	card.Position = UDim2.new(posX, posX > 0 and 4 or 0, 0, 0)
+	card.BackgroundColor3 = Pal.Card
+	card.BorderSizePixel = 0
+	card.ZIndex = 922
+	card.Parent = parent
+	round(card, 6)
+	local cStroke = stroke(card, Pal.Border, 1)
+	table.insert(cards, { Frame = card, Stroke = cStroke })
+
+	local scroller = Instance.new("ScrollingFrame")
+	scroller.Name = name
+	scroller.Size = UDim2.new(1, -12, 1, -10)
+	scroller.Position = UDim2.fromOffset(6, 5)
+	scroller.BackgroundTransparency = 1
+	scroller.BorderSizePixel = 0
+	scroller.ScrollBarThickness = 0
+	scroller.CanvasSize = UDim2.new(0, 0, 0, 340)
+	scroller.ZIndex = 923
+	scroller.Parent = card
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 5)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = scroller
+
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		scroller.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 14)
+	end)
+
+	return scroller
+end
+
+local function createPage(name, subTabNames)
+	local container = Instance.new("Frame")
+	container.Name = "Page_" .. name
+	container.Size = UDim2.fromScale(1, 1)
+	container.BackgroundTransparency = 1
+	container.Visible = false
+	container.ZIndex = 922
+	container.Parent = contentArea
+
+	local hasSub = subTabNames and #subTabNames > 0
+	local subBarH = hasSub and 20 or 0
+	local subViews = {}
+	local subButtons = {}
+	local activeSubName = hasSub and subTabNames[1] or "Default"
+
+	local colsHost = Instance.new("Frame")
+	colsHost.Size = UDim2.new(1, 0, 1, hasSub and -(subBarH + 4) or 0)
+	colsHost.Position = UDim2.fromOffset(0, hasSub and (subBarH + 4) or 0)
+	colsHost.BackgroundTransparency = 1
+	colsHost.ZIndex = 922
+	colsHost.Parent = container
+
+	local function refreshSubStyles()
+		for k, b in pairs(subButtons) do
+			local active = (k == activeSubName)
+			b.BackgroundColor3 = active and Pal.AccentSoft or Pal.Control
+			b.TextColor3 = active and Pal.Accent or Pal.Sub
+		end
+	end
+
+	local function selectSub(subName)
+		activeSubName = subName
+		for k, v in pairs(subViews) do
+			v.Root.Visible = (k == subName)
+		end
+		refreshSubStyles()
+	end
+
+	if hasSub then
+		local subBar = Instance.new("Frame")
+		subBar.Size = UDim2.new(1, 0, 0, subBarH)
+		subBar.BackgroundTransparency = 1
+		subBar.ZIndex = 922
+		subBar.Parent = container
+
+		local subLayout = Instance.new("UIListLayout")
+		subLayout.FillDirection = Enum.FillDirection.Horizontal
+		subLayout.Padding = UDim.new(0, 4)
+		subLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		subLayout.Parent = subBar
+
+		local subWidth = math.max(76, math.floor((500 / #subTabNames) - 4))
+		for i, subName in ipairs(subTabNames) do
+			local holder = Instance.new("Frame")
+			holder.Size = UDim2.fromScale(1, 1)
+			holder.BackgroundTransparency = 1
+			holder.Visible = (i == 1)
+			holder.ZIndex = 922
+			holder.Parent = colsHost
+
+			local L = makeColumnCard(holder, subName .. "_L", 0, 0.5, -4)
+			local R = makeColumnCard(holder, subName .. "_R", 0.5, 0.5, -4)
+			subViews[subName] = { Root = holder, Left = L, Right = R }
+
+			local sb = Instance.new("TextButton")
+			sb.LayoutOrder = i
+			sb.Size = UDim2.new(0, subWidth, 1, 0)
+			sb.BackgroundColor3 = (i == 1) and Pal.AccentSoft or Pal.Control
+			sb.TextColor3 = (i == 1) and Pal.Accent or Pal.Sub
+			sb.Font = Enum.Font.GothamMedium
+			sb.TextSize = 9
+			sb.Text = subName
+			sb.ZIndex = 923
+			sb.Parent = subBar
+			round(sb, 5)
+
+			sb.MouseButton1Click:Connect(function() selectSub(subName) end)
+			subButtons[subName] = sb
+		end
+	else
+		local L = makeColumnCard(colsHost, "Left", 0, 0.5, -4)
+		local R = makeColumnCard(colsHost, "Right", 0.5, 0.5, -4)
+		subViews["Default"] = { Root = colsHost, Left = L, Right = R }
+	end
+
+	pages[name] = {
+		Root = container,
+		Views = subViews,
+		SelectSub = selectSub,
+		RefreshStyles = refreshSubStyles,
+	}
+	return pages[name]
+end
+
+local function refreshTabStyles()
+	for k, b in pairs(tabButtons) do
+		local active = (k == activeTabName)
+		b.BackgroundColor3 = active and Pal.AccentSoft or Pal.Sidebar
+		b.BackgroundTransparency = active and 0 or 1
+		b.TextColor3 = active and Pal.Accent or Pal.Sub
+	end
+	for _, p in pairs(pages) do
+		if p.RefreshStyles then p.RefreshStyles() end
+	end
+end
+
+local function selectTab(name)
+	activeTabName = name
+	headerTitle.Text = name
+	for k, p in pairs(pages) do
+		p.Root.Visible = (k == name)
+	end
+	refreshTabStyles()
+end
+
+local function applyThemeVisuals()
+	local preset = Presets[State.ThemePreset] or Presets.BigFoot
+	for k, v in pairs(preset) do Pal[k] = v end
+	if State.BackgroundPreset == "Dark" then
+		Pal.Bg = Color3.fromRGB(14, 14, 15)
+		Pal.Sidebar = Color3.fromRGB(18, 18, 19)
+		Pal.Card = Color3.fromRGB(22, 22, 24)
+	elseif State.BackgroundPreset == "Charcoal" then
+		Pal.Bg = Color3.fromRGB(28, 28, 30)
+		Pal.Sidebar = Color3.fromRGB(32, 32, 35)
+		Pal.Card = Color3.fromRGB(37, 37, 40)
+	end
+
+	mainWin.BackgroundColor3 = Pal.Bg
+	sidebarPanel.BackgroundColor3 = Pal.Sidebar
+	sidebarPanel.Visible = not State.CollapseSidebar
+	contentArea.Size = State.CollapseSidebar and UDim2.new(1, -16, 1, -42) or UDim2.new(1, -146, 1, -42)
+	contentArea.Position = State.CollapseSidebar and UDim2.fromOffset(8, 36) or UDim2.fromOffset(140, 36)
+	topHeader.Size = State.CollapseSidebar and UDim2.fromScale(1, 0) or UDim2.new(1, -134, 0, 34)
+	topHeader.Position = State.CollapseSidebar and UDim2.fromOffset(0, 0) or UDim2.fromOffset(134, 0)
+
+	floatBtn.Visible = State.MobileToggleBtn
+	floatBtn.BackgroundColor3 = Pal.Sidebar
+	floatBtn.TextColor3 = Pal.Text
+	topHud.BackgroundColor3 = Pal.Sidebar
+	topHudText.TextColor3 = Pal.Text
+	brandLbl.TextColor3 = Pal.Text
+	headerTitle.TextColor3 = Pal.Text
+	sideFooter.BackgroundColor3 = Pal.Control
+	sideFooterStroke.Color = Pal.Border
+	sideFooterLbl.TextColor3 = Pal.Text
+	sideFooterBadge.TextColor3 = Pal.Sub
+	searchInput.BackgroundColor3 = Pal.Control
+	searchInput.TextColor3 = Pal.Text
+	searchStroke.Color = Pal.Border
+
+	winStroke.Color = State.WindowGlow and Pal.Accent or Pal.Border
+	winStroke.Thickness = State.WindowGlow and 1 or 0
+	floatStroke.Color = Pal.Border
+	topHudStroke.Color = Pal.Border
+
+	winGrad.Enabled = State.AccentGradient or State.WindowGradient
+	winGrad.Rotation = State.GradientAngle
+	uiScaleInst.Scale = (State.UIScale or 100) / 100
+
+	local winTransp = 1 - (State.WindowOpacity / 100)
+	mainWin.BackgroundTransparency = winTransp
+	sidebarPanel.BackgroundTransparency = winTransp
+
+	local cardTransp = 1 - (State.CardOpacity / 100)
+	for _, c in ipairs(cards) do
+		c.Frame.BackgroundColor3 = Pal.Card
+		c.Frame.BackgroundTransparency = cardTransp
+		if c.Stroke then
+			c.Stroke.Color = State.ElementGlow and Pal.Border or Pal.Card
+			c.Stroke.Thickness = (State.ElementPreset == "Flat") and 0 or 1
+		end
+	end
+
+	refreshTabStyles()
+	for _, fn in ipairs(refreshCallbacks) do pcall(fn) end
+end
+
+searchInput:GetPropertyChangedSignal("Text"):Connect(function()
+	local q = trim(string.lower(searchInput.Text))
+	for _, p in pairs(pages) do
+		for _, v in pairs(p.Views) do
+			for _, col in ipairs({ v.Left, v.Right }) do
+				for _, child in ipairs(col:GetChildren()) do
+					if child:IsA("GuiObject") and not child:IsA("UIListLayout") then
+						if q == "" then
+							child.Visible = true
+						else
+							local matched = false
+							for _, desc in ipairs(child:GetDescendants()) do
+								if (desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox")) and string.find(string.lower(desc.Text), q, 1, true) then
+									matched = true
+									break
+								end
+							end
+							child.Visible = matched
+						end
+					end
+				end
+			end
+		end
+	end
+end)
+
+local function addSection(parent, text)
+	local lbl = Instance.new("TextLabel")
+	lbl.LayoutOrder = nextOrder()
+	lbl.Size = UDim2.new(1, 0, 0, 16)
+	lbl.BackgroundTransparency = 1
+	lbl.TextColor3 = Pal.Text
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextSize = 10
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Text = text
+	lbl.ZIndex = 924
+	lbl.Parent = parent
+	table.insert(refreshCallbacks, function() lbl.TextColor3 = Pal.Text end)
+	return lbl
+end
+
+local function addInfo(parent, text, height)
+	local box = Instance.new("TextLabel")
+	box.LayoutOrder = nextOrder()
+	box.Size = UDim2.new(1, 0, 0, height or 34)
+	box.BackgroundColor3 = Pal.Control
+	box.TextColor3 = Pal.Sub
+	box.Font = Enum.Font.Gotham
+	box.TextSize = 9
+	box.TextWrapped = true
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.TextYAlignment = Enum.TextYAlignment.Top
+	local infoPad = Instance.new("UIPadding")
+	infoPad.PaddingLeft = UDim.new(0, 6)
+	infoPad.PaddingRight = UDim.new(0, 6)
+	infoPad.PaddingTop = UDim.new(0, 5)
+	infoPad.Parent = box
+	box.Text = text
+	box.ZIndex = 924
+	box.Parent = parent
+	round(box, 5)
+	table.insert(refreshCallbacks, function()
+		box.BackgroundColor3 = Pal.Control
+		box.TextColor3 = Pal.Sub
+	end)
+	return box
+end
+
+local function addToggle(parent, labelText, stateKey, onChanged)
+	local row = Instance.new("Frame")
+	row.LayoutOrder = nextOrder()
+	row.Size = UDim2.new(1, 0, 0, 20)
+	row.BackgroundTransparency = 1
+	row.ZIndex = 924
+	row.Parent = parent
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -42, 1, 0)
+	lbl.Position = UDim2.fromOffset(2, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.TextColor3 = Pal.Sub
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 10
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Text = labelText
+	lbl.ZIndex = 925
+	lbl.Parent = row
+
+	local pill = Instance.new("TextButton")
+	pill.Size = UDim2.fromOffset(30, 15)
+	pill.Position = UDim2.new(1, -32, 0.5, -7)
+	pill.Text = ""
+	pill.AutoButtonColor = false
+	pill.ZIndex = 925
+	pill.Parent = row
+	round(pill, 8)
+
+	local knob = Instance.new("Frame")
+	knob.Size = UDim2.fromOffset(11, 11)
+	knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	knob.BorderSizePixel = 0
+	knob.ZIndex = 926
+	knob.Parent = pill
+	round(knob, 6)
+
+	local function refresh()
+		local on = (State[stateKey] == true)
+		pill.BackgroundColor3 = on and Pal.Accent or Pal.Off
+		knob.Position = on and UDim2.fromOffset(17, 2) or UDim2.fromOffset(2, 2)
+		lbl.TextColor3 = on and Pal.Text or Pal.Sub
+	end
+	refresh()
+	table.insert(refreshCallbacks, refresh)
+
+	pill.MouseButton1Click:Connect(function()
+		State[stateKey] = not (State[stateKey] == true)
+		refresh()
+		if onChanged then pcall(onChanged, State[stateKey], State) end
+		pcall(function() Hub.Hooks.OnToggleChanged(stateKey, State[stateKey], State) end)
+	end)
+	return row, refresh
+end
+
+local function addDropdown(parent, labelText, stateKey, options, onChanged)
+	local holder = Instance.new("Frame")
+	holder.LayoutOrder = nextOrder()
+	holder.Size = UDim2.new(1, 0, 0, 22)
+	holder.BackgroundTransparency = 1
+	holder.ClipsDescendants = false
+	holder.ZIndex = 926
+	holder.Parent = parent
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(0.45, 0, 1, 0)
+	lbl.Position = UDim2.fromOffset(2, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.TextColor3 = Pal.Sub
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 10
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Text = labelText
+	lbl.ZIndex = 927
+	lbl.Parent = holder
+
+	local dropBtn = Instance.new("TextButton")
+	dropBtn.Size = UDim2.new(0.50, 0, 0, 20)
+	dropBtn.Position = UDim2.new(0.50, 0, 0, 1)
+	dropBtn.BackgroundColor3 = Pal.Control
+	dropBtn.TextColor3 = Pal.Text
+	dropBtn.Font = Enum.Font.Gotham
+	dropBtn.TextSize = 10
+	dropBtn.Text = tostring(State[stateKey] or options[1] or "") .. "   v"
+	dropBtn.ZIndex = 927
+	dropBtn.Parent = holder
+	round(dropBtn, 5)
+	local dStroke = stroke(dropBtn, Pal.Border, 1)
+
+	local menu = Instance.new("Frame")
+	menu.Size = UDim2.new(0.50, 0, 0, #options * 18 + 4)
+	menu.Position = UDim2.new(0.50, 0, 0, 22)
+	menu.BackgroundColor3 = Pal.DropBg
+	menu.Visible = false
+	menu.ZIndex = 985
+	menu.Parent = holder
+	round(menu, 5)
+	local mStroke = stroke(menu, Pal.Accent, 1)
+
+	local mLayout = Instance.new("UIListLayout")
+	mLayout.Padding = UDim.new(0, 2)
+	mLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	mLayout.Parent = menu
+
+	local mPad = Instance.new("UIPadding")
+	mPad.PaddingTop = UDim.new(0, 2)
+	mPad.PaddingLeft = UDim.new(0, 2)
+	mPad.PaddingRight = UDim.new(0, 2)
+	mPad.Parent = menu
+
+	local open = false
+	local itemButtons = {}
+
+	local function refreshLabel()
+		dropBtn.Text = tostring(State[stateKey] or options[1] or "") .. (open and "   ^" or "   v")
+	end
+
+	local function setOpen(v)
+		open = v
+		menu.Visible = open
+		refreshLabel()
+		holder.Size = UDim2.new(1, 0, 0, open and (24 + #options * 18 + 4) or 22)
+	end
+
+	for idx, opt in ipairs(options) do
+		local item = Instance.new("TextButton")
+		item.LayoutOrder = idx
+		item.Size = UDim2.new(1, 0, 0, 16)
+		item.BackgroundColor3 = Pal.Control
+		item.TextColor3 = Pal.Text
+		item.Font = Enum.Font.Gotham
+		item.TextSize = 9
+		item.Text = tostring(opt)
+		item.ZIndex = 971
+		item.Parent = menu
+		round(item, 4)
+		table.insert(itemButtons, item)
+
+		item.MouseButton1Click:Connect(function()
+			State[stateKey] = opt
+			setOpen(false)
+			if onChanged then pcall(onChanged, opt, State) end
+			pcall(function() Hub.Hooks.OnDropdownChanged(stateKey, opt, State) end)
+		end)
+	end
+
+	dropBtn.MouseButton1Click:Connect(function() setOpen(not open) end)
+
+	table.insert(refreshCallbacks, function()
+		lbl.TextColor3 = Pal.Sub
+		dropBtn.BackgroundColor3 = Pal.Control
+		dropBtn.TextColor3 = Pal.Text
+		dStroke.Color = Pal.Border
+		menu.BackgroundColor3 = Pal.DropBg
+		mStroke.Color = Pal.Accent
+		refreshLabel()
+		for _, it in ipairs(itemButtons) do
+			it.BackgroundColor3 = Pal.Control
+			it.TextColor3 = Pal.Text
+		end
+	end)
+	return holder
+end
+
+local function addSlider(parent, labelText, stateKey, minVal, maxVal, step, suffix, onChanged)
+	local row = Instance.new("Frame")
+	row.LayoutOrder = nextOrder()
+	row.Size = UDim2.new(1, 0, 0, 25)
+	row.BackgroundTransparency = 1
+	row.ZIndex = 924
+	row.Parent = parent
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(0.68, 0, 0, 13)
+	lbl.Position = UDim2.fromOffset(2, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.TextColor3 = Pal.Sub
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 10
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Text = labelText
+	lbl.ZIndex = 925
+	lbl.Parent = row
+
+	local valLbl = Instance.new("TextLabel")
+	valLbl.Size = UDim2.new(0.30, 0, 0, 13)
+	valLbl.Position = UDim2.new(0.70, 0, 0, 0)
+	valLbl.BackgroundTransparency = 1
+	valLbl.TextColor3 = Pal.Text
+	valLbl.Font = Enum.Font.Gotham
+	valLbl.TextSize = 10
+	valLbl.TextXAlignment = Enum.TextXAlignment.Right
+	valLbl.ZIndex = 925
+	valLbl.Parent = row
+
+	local track = Instance.new("TextButton")
+	track.Size = UDim2.new(1, -4, 0, 4)
+	track.Position = UDim2.fromOffset(2, 17)
+	track.BackgroundColor3 = Pal.Off
+	track.Text = ""
+	track.AutoButtonColor = false
+	track.ZIndex = 925
+	track.Parent = row
+	round(track, 2)
+
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new(0, 0, 1, 0)
+	fill.BackgroundColor3 = Pal.Accent
+	fill.BorderSizePixel = 0
+	fill.ZIndex = 926
+	fill.Parent = track
+	round(fill, 2)
+
+	local function setVal(raw, fire)
+		local st = step or 1
+		local snapped = math.floor((tonumber(raw) or minVal) / st + 0.5) * st
+		local clamped = math.clamp(math.floor(snapped * 100 + 0.5) / 100, minVal, maxVal)
+		State[stateKey] = clamped
+		local alpha = (clamped - minVal) / math.max(0.0001, (maxVal - minVal))
+		fill.Size = UDim2.new(math.clamp(alpha, 0, 1), 0, 1, 0)
+		valLbl.Text = tostring(clamped) .. (suffix or "")
+		if fire then
+			if onChanged then pcall(onChanged, clamped, State) end
+			pcall(function() Hub.Hooks.OnSliderChanged(stateKey, clamped, State) end)
+		end
+	end
+	setVal(State[stateKey], false)
+
+	table.insert(refreshCallbacks, function()
+		lbl.TextColor3 = Pal.Sub
+		valLbl.TextColor3 = Pal.Text
+		track.BackgroundColor3 = Pal.Off
+		fill.BackgroundColor3 = Pal.Accent
+	end)
+
+	local dragging = false
+	local function updateX(x)
+		local rel = math.clamp((x - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
+		setVal(minVal + rel * (maxVal - minVal), true)
+	end
+
+	track.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			updateX(inp.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(inp)
+		if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+			updateX(inp.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+	return row
+end
+
+local function addInput(parent, placeholder, stateKey)
+	local box = Instance.new("TextBox")
+	box.LayoutOrder = nextOrder()
+	box.Size = UDim2.new(1, 0, 0, 23)
+	box.BackgroundColor3 = Pal.Control
+	box.TextColor3 = Pal.Text
+	box.PlaceholderText = placeholder
+	box.PlaceholderColor3 = Pal.Sub
+	box.Text = tostring(State[stateKey] or "")
+	box.Font = Enum.Font.Gotham
+	box.TextSize = 10
+	box.ClearTextOnFocus = false
+	box.ZIndex = 925
+	box.Parent = parent
+	round(box, 5)
+	local bStroke = stroke(box, Pal.Border, 1)
+
+	box.FocusLost:Connect(function() State[stateKey] = box.Text end)
+	table.insert(refreshCallbacks, function()
+		box.BackgroundColor3 = Pal.Control
+		box.TextColor3 = Pal.Text
+		box.PlaceholderColor3 = Pal.Sub
+		bStroke.Color = Pal.Border
+	end)
+	return box
+end
+
+local function addButtons(parent, specs)
+	local row = Instance.new("Frame")
+	row.LayoutOrder = nextOrder()
+	row.Size = UDim2.new(1, 0, 0, 22)
+	row.BackgroundTransparency = 1
+	row.ZIndex = 924
+	row.Parent = parent
+
+	local count = #specs
+	local gap = 5
+	local totalGap = gap * math.max(0, count - 1)
+
+	for i, sp in ipairs(specs) do
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(1 / count, -totalGap / count, 1, 0)
+		b.Position = UDim2.new((i - 1) / count, (i - 1) * gap, 0, 0)
+		b.BackgroundColor3 = sp.accent and Pal.Accent or Pal.Control
+		b.TextColor3 = sp.accent and Color3.fromRGB(20, 19, 19) or Pal.Text
+		b.Font = Enum.Font.GothamBold
+		b.TextSize = 10
+		b.Text = sp.text
+		b.ZIndex = 925
+		b.Parent = row
+		round(b, 5)
+		local bStr = stroke(b, sp.accent and Pal.Accent or Pal.Border, 1)
+
+		b.MouseButton1Click:Connect(function()
+			if sp.onClick then pcall(sp.onClick, b, State) end
+			if sp.actionId then pcall(function() Hub.Hooks.OnButtonClicked(sp.actionId, State) end) end
+		end)
+
+		table.insert(refreshCallbacks, function()
+			b.BackgroundColor3 = sp.accent and Pal.Accent or Pal.Control
+			b.TextColor3 = sp.accent and Color3.fromRGB(20, 19, 19) or Pal.Text
+			bStr.Color = sp.accent and Pal.Accent or Pal.Border
+		end)
+	end
+	return row
+end
+
+local allTabs = {
+	{ name = "Home", subs = nil },
+	{ name = "Macro", subs = { "Record / Play", "Macro Maps" } },
+	{ name = "Auto Play", subs = { "All Modes", "Event" } },
+	{ name = "Join", subs = { "Story / Challenges", "Party", "Dungeon", "Castle / Events", "Teams", "Swordsmith" } },
+	{ name = "Priority", subs = nil },
+	{ name = "Game", subs = nil },
+	{ name = "Lobby", subs = nil },
+	{ name = "Webhook", subs = nil },
+	{ name = "Misc", subs = nil },
+	{ name = "Settings", subs = nil },
+}
+
+for idx, cfg in ipairs(allTabs) do
+	createPage(cfg.name, cfg.subs)
+	local btn = Instance.new("TextButton")
+	btn.LayoutOrder = idx
+	btn.Size = UDim2.new(1, 0, 0, 23)
+	btn.BackgroundColor3 = Pal.AccentSoft
+	btn.BackgroundTransparency = 1
+	btn.TextColor3 = Pal.Sub
+	btn.Font = Enum.Font.Gotham
+	btn.TextSize = 10
+	btn.TextXAlignment = Enum.TextXAlignment.Left
+	btn.Text = "   " .. cfg.name
+	btn.ZIndex = 922
+	btn.Parent = sideScroller
+	round(btn, 5)
+
+	btn.MouseButton1Click:Connect(function() selectTab(cfg.name) end)
+	tabButtons[cfg.name] = btn
+end
+
+local homeStatusBox, homeStatsBox, macroStepBox, macroCountBox, macroAssignedBox, autoPlayStatusBox
+
+-- 1. HOME
+do
+	local L, R = pages["Home"].Views["Default"].Left, pages["Home"].Views["Default"].Right
+	addSection(L, "Announcements")
+	addInfo(L, "v1.3.5: Full client automation wired across tabs, macro recorder, match loop, lobby & misc.", 42)
+	addSection(L, "Quick actions")
+	addButtons(L, {
+		{
+			text = "Copy Discord",
+			actionId = "CopyDiscord",
+			onClick = function(b)
+				if setclipboard then
+					pcall(setclipboard, "https://discord.gg/bigfoot")
+					b.Text = "Copied"
+				else
+					b.Text = "No Clip"
+				end
+			end,
+		},
+		{
+			text = "Load last config",
+			onClick = function(b)
+				local ok = loadConfig(State.ConfigName)
+				b.Text = ok and "Loaded" or "Ready"
+			end,
+		},
+	})
+	addButtons(L, {
+		{
+			text = "Rejoin",
+			onClick = function(b)
+				b.Text = "..."
+				pcall(function() TeleportService:Teleport(game.PlaceId, LocalPlayer) end)
+			end,
+		},
+		{
+			text = "Server hop",
+			actionId = "ServerHop",
+			onClick = function(b)
+				b.Text = "Hopping"
+				pcall(function() TeleportService:Teleport(game.PlaceId, LocalPlayer) end)
+			end,
+		},
+	})
+	addToggle(L, "Toggle watermark", "ShowWatermark", function(v) topHud.Visible = v end)
+
+	addSection(R, "Status")
+	homeStatusBox = addInfo(R, "Time: 00m 00s  |  Ping: 99 ms  |  Status: Ready\nRuns: 0  |  Wins: 0  |  Wave: 0  |  Owned: 0", 42)
+	addSection(R, "Stats")
+	homeStatsBox = addInfo(R, "Runs: 0   •   Wins: 0   •   Macro Steps: 0", 30)
+	addSection(R, "Account")
+	addInfo(R, "Key status: Free   |   User: " .. LocalPlayer.Name, 30)
+	addButtons(R, { { text = "Replace key", actionId = "ReplaceKey" } })
+end
+
+-- 2. MACRO
+do
+	local rpL, rpR = pages["Macro"].Views["Record / Play"].Left, pages["Macro"].Views["Record / Play"].Right
+	addSection(rpL, "Macro")
+	addInput(rpL, "new macro name", "NewMacroName")
+	addButtons(rpL, {
+		{
+			text = "Create",
+			actionId = "CreateMacro",
+			onClick = function()
+				local n = trim(State.NewMacroName)
+				if n ~= "" then
+					State.MacroName = n
+					if Hub.Runtime and Hub.Runtime.SaveMacroFile then
+						Hub.Runtime.SaveMacroFile(n)
+					end
+				end
+			end,
+		},
+		{
+			text = "Delete",
+			actionId = "DeleteMacro",
+			onClick = function()
+				if Hub.Runtime then
+					Hub.Runtime.MacroSteps = {}
+					if isfile and delfile and isfile("BigFoot_v135_Macros/" .. tostring(State.MacroName) .. ".json") then
+						pcall(delfile, "BigFoot_v135_Macros/" .. tostring(State.MacroName) .. ".json")
+					end
+				end
+			end,
+		},
+		{
+			text = "Refresh List",
+			actionId = "RefreshMacroList",
+			onClick = function()
+				if Hub.Runtime and Hub.Runtime.LoadMacroFile then
+					Hub.Runtime.LoadMacroFile(State.MacroName)
+				end
+			end,
+		},
+	})
+	addSection(rpL, "Run")
+	addToggle(rpL, "Record Macro", "MacroRecording")
+	addToggle(rpL, "Play Macro", "MacroPlaying")
+	addToggle(rpL, "Equip Macro Units", "MacroEquipUnits")
+	addDropdown(rpL, "Play By", "MacroPlayBy", { "Wave", "Time", "Steps" })
+	addDropdown(rpL, "Library", "MacroLibrary", { "Default", "Summer Event", "Story" })
+
+	addSection(rpR, "Macro")
+	macroStepBox = addInfo(rpR, "Macro: " .. tostring(State.MacroName) .. "  |  Step: 0", 30)
+	macroCountBox = addInfo(rpR, "Steps: 0 recorded", 28)
+	addDropdown(rpR, "Speed", "MacroSpeed", { 1, 2, 3 })
+	addToggle(rpR, "Loop Macro", "MacroLoop")
+	addSlider(rpR, "Sell Farms Wave", "MacroSellFarmOnWave", 0, 100, 1, "w")
+	addSection(rpR, "Share")
+	addButtons(rpR, {
+		{
+			text = "Import",
+			actionId = "ImportMacro",
+			onClick = function()
+				if Hub.Runtime and Hub.Runtime.LoadMacroFile then
+					Hub.Runtime.LoadMacroFile(State.MacroName)
+				end
+			end,
+		},
+		{
+			text = "Copy",
+			actionId = "CopyMacro",
+			onClick = function(b)
+				if setclipboard and Hub.Runtime then
+					pcall(setclipboard, HttpService:JSONEncode(Hub.Runtime.MacroSteps or {}))
+					b.Text = "Copied"
+				end
+			end,
+		},
+	})
+
+	local mmL, mmR = pages["Macro"].Views["Macro Maps"].Left, pages["Macro"].Views["Macro Maps"].Right
+	addSection(mmL, "Story Maps")
+	addToggle(mmL, "Use Macro Maps", "UseMacroMaps")
+	addDropdown(mmL, "World", "MacroStoryMap", { "Planet Greenie", "Misty Village", "Swordsmith Village" })
+	addDropdown(mmL, "Act", "MacroStoryAct", { "Act 1", "Act 2", "Act 3", "Act 4", "Act 5", "Act 6" })
+	addSection(mmL, "Infinite Maps")
+	addToggle(mmL, "Use Infinite Maps", "UseInfiniteMaps")
+	addInput(mmL, "search infinite map...", "MacroInfiniteSearch")
+	addDropdown(mmL, "Map", "MacroInfiniteMap", { "Planet Greenie", "Summer Hunt", "Misty Village" })
+
+	addSection(mmR, "Other Maps")
+	addDropdown(mmR, "Map", "MacroOtherMap", { "Summer Hunt", "Artifact Raid", "Contracts" })
+	addInput(mmR, "Macro name...", "MacroName")
+	addButtons(mmR, {
+		{
+			text = "Assign",
+			actionId = "AssignMacroMap",
+			onClick = function()
+				State.MacroAssignedName = tostring(State.MacroName) .. " -> " .. tostring(State.MacroOtherMap)
+				if macroAssignedBox then
+					macroAssignedBox.Text = "Assigned: " .. State.MacroAssignedName
+				end
+			end,
+		},
+	})
+	macroAssignedBox = addInfo(mmR, "Assigned: " .. tostring(State.MacroAssignedName), 30)
+end
+
+-- 3. AUTO PLAY
+do
+	for _, viewName in ipairs({ "All Modes", "Event" }) do
+		local aL, aR = pages["Auto Play"].Views[viewName].Left, pages["Auto Play"].Views[viewName].Right
+		addSection(aL, viewName == "Event" and "Event Auto Play" or "Auto Play")
+		addToggle(aL, "Auto Play", "AutoPlay")
+		autoPlayStatusBox = addInfo(aL, "Status: Idle  |  Placement & upgrade controller ready", 30)
+		addSlider(aL, "Path-Position", "PathPosition", 0, 100, 1, "%")
+		addSlider(aL, "Path-After Losses", "PathAfterLosses", 0, 100, 1, "%")
+		addSlider(aL, "Spacing", "PlacementSpacing", 1, 15, 1, " studs")
+		addToggle(aL, "Cover All Lanes", "CoverAllLanes")
+		addToggle(aL, "Place Near Other's Buffs", "PlaceNearOtherBuffs")
+		addToggle(aL, "Weather-Aware", "WeatherAware")
+		addToggle(aL, "Show Placement Grid", "ShowPlacementGrid")
+
+		addSection(aL, "Behaviour")
+		addToggle(aL, "Farm Units First", "FarmUnitsFirst")
+		addToggle(aL, "Auto Upgrade", "AutoUpgrade")
+		addToggle(aL, "Upgrade While Saving", "UpgradeWhileSaving")
+		addToggle(aL, "Griffin Form", "GriffinForm")
+		addToggle(aL, "Walk Like A Player", "WalkLikeAPlayer")
+		addToggle(aL, "Map Paths", "MapPaths")
+
+		addSection(aR, "Specific Unit Settings")
+		addDropdown(aR, "Unit Slot", "SelectedUnitSlot", { "Slot 1", "Slot 2", "Slot 3", "Slot 4", "Slot 5", "Slot 6" })
+		addSlider(aR, "Place Priority", "SlotPlacePriority", 1, 6, 1, "")
+		addSlider(aR, "Upgrade Priority", "SlotUpgradePriority", 1, 6, 1, "")
+		addSlider(aR, "Place From Wave", "SlotPlaceFromWave", 0, 100, 1, "w")
+		addSlider(aR, "Upgrade From Wave", "SlotUpgradeFromWave", 0, 100, 1, "w")
+		addSlider(aR, "Slot Path Position", "SlotPathPosition", 0, 100, 1, "%")
+		addToggle(aR, "Place On Hill", "SlotPlaceOnHill")
+
+		addSection(aR, "Max Place & Upgrade")
+		addSlider(aR, "Slot 1 Max Place", "Slot1MaxPlace", 1, 10, 1, "")
+		addSlider(aR, "Slot 2 Max Place", "Slot2MaxPlace", 1, 10, 1, "")
+		addSlider(aR, "Slot 3 Max Place", "Slot3MaxPlace", 1, 10, 1, "")
+		addSlider(aR, "Slot 4 Max Place", "Slot4MaxPlace", 1, 10, 1, "")
+		addSlider(aR, "Slot 1 Max Upgrade", "Slot1MaxUpgrade", 1, 15, 1, "")
+		addSlider(aR, "Slot 2 Max Upgrade", "Slot2MaxUpgrade", 1, 15, 1, "")
+		addSlider(aR, "Slot 3 Max Upgrade", "Slot3MaxUpgrade", 1, 15, 1, "")
+		addSlider(aR, "Slot 4 Max Upgrade", "Slot4MaxUpgrade", 1, 15, 1, "")
+	end
+end
+
+-- 4. JOIN
+do
+	local scL, scR = pages["Join"].Views["Story / Challenges"].Left, pages["Join"].Views["Story / Challenges"].Right
+	addSection(scL, "Auto Join")
+	addToggle(scL, "Auto Join Story", "AutoJoinStory")
+	addToggle(scL, "Legend Stage", "LegendStageMode")
+	addDropdown(scL, "World", "StoryWorld", { "Planet Greenie", "Misty Village", "Swordsmith Village" })
+	addDropdown(scL, "Act", "StoryAct", { "Act 1", "Act 2", "Act 3", "Act 4", "Act 5", "Act 6" })
+	addDropdown(scL, "Difficulty", "StoryDifficulty", { "Hard", "Normal" })
+	addToggle(scL, "Matchmaking", "StoryMatchmaking")
+
+	addSection(scR, "Challenges")
+	addToggle(scR, "Auto Join Challenge", "AutoJoinChallenge")
+	addToggle(scR, "Auto Join Daily Challenge", "AutoJoinDailyChallenge")
+	addToggle(scR, "Challenge Matchmaking", "ChallengeMatchmaking")
+	addToggle(scR, "Only 9 Drops (Blank + any)", "Only9Drops")
+	addToggle(scR, "Skip Modifiers", "SkipChallengeModifiers")
+
+	local paL, paR = pages["Join"].Views["Party"].Left, pages["Join"].Views["Party"].Right
+	addSection(paL, "Party")
+	addToggle(paL, "Enable Party", "PartyEnabled")
+	addToggle(paL, "Auto Accept Invites", "PartyAutoAccept")
+	addSection(paR, "Whitelist")
+	addInput(paR, "Player usernames...", "PartyWhitelist")
+
+	local dgL, dgR = pages["Join"].Views["Dungeon"].Left, pages["Join"].Views["Dungeon"].Right
+	addSection(dgL, "Dungeon Run")
+	addToggle(dgL, "Auto Join Dungeon", "AutoJoinDungeon")
+	addToggle(dgL, "Matchmaking", "DungeonMatchmaking")
+	addDropdown(dgL, "Room Priority", "DungeonRoomPriority", { "Fastest", "Highest", "Any" })
+	addDropdown(dgL, "Room Teams", "DungeonRoomTeam", { "Team 1", "Team 2", "Solo" })
+	addSection(dgR, "Shop Priority & Curses")
+	addDropdown(dgR, "Shop Priority", "DungeonShopPriority", { "Blessings", "Keys", "Items" })
+	addToggle(dgR, "Auto Buy Shop", "AutoBuyDungeonShop")
+	addToggle(dgR, "Auto Pick Curse", "AutoPickDungeonCurse")
+
+	local ceL, ceR = pages["Join"].Views["Castle / Events"].Left, pages["Join"].Views["Castle / Events"].Right
+	addSection(ceL, "Infinity Castle & Portals")
+	addToggle(ceL, "Auto Infinity Castle", "AutoInfinityCastle")
+	addToggle(ceL, "Matchmaking", "CastleMatchmaking")
+	addSlider(ceL, "Next Floor", "CastleNextFloor", 1, 150, 1, "F")
+	addSlider(ceL, "Exact Floor", "CastleExactFloor", 1, 150, 1, "F")
+	addToggle(ceL, "Auto Portals", "AutoPortals")
+	addDropdown(ceL, "Portal Tier", "PortalTier", { "Tier 1", "Tier 2", "Tier 3" })
+	addSection(ceL, "Roguelite Cards")
+	addToggle(ceL, "Auto Pick Cards", "AutoPickCards")
+	addToggle(ceL, "Auto Open Clear Rewards", "AutoOpenClearRewards")
+	addToggle(ceL, "Never Take Cards", "NeverTakeCards")
+	addToggle(ceL, "Never Take Effects", "NeverTakeEffects")
+	addDropdown(ceL, "Priority 1", "CardPriority1", { "None", "Range", "Damage", "Yen" })
+	addDropdown(ceL, "Priority 2", "CardPriority2", { "None", "Range", "Damage", "Yen" })
+
+	addSection(ceR, "Event Challenge & Raids")
+	addToggle(ceR, "Auto Join Event Challenge", "AutoJoinEventChallenge")
+	addToggle(ceR, "Matchmaking", "EventMatchmaking")
+	addToggle(ceR, "Hunt Summer Weather", "HuntSummerWeather")
+	addToggle(ceR, "Hunt Bingo Maps", "HuntBingoMaps")
+	addToggle(ceR, "Hunt Summer Banishes", "HuntSummerBanishes")
+	addToggle(ceR, "Auto Artifact Raid", "AutoArtifactRaid")
+	addToggle(ceR, "Matchmaking (Raid)", "ArtifactMatchmaking")
+	addToggle(ceR, "Claim Clear Rewards", "ArtifactClaimRewards")
+	addToggle(ceR, "Auto Join Contracts", "AutoJoinContracts")
+
+	local tmL, tmR = pages["Join"].Views["Teams"].Left, pages["Join"].Views["Teams"].Right
+	addSection(tmL, "Auto Equip Team")
+	addToggle(tmL, "Auto Equip Team", "AutoEquipTeam")
+	addDropdown(tmL, "Saved Teams", "SavedTeamSlot", { "Team 1", "Team 2", "Team 3", "Team 4" })
+	addSection(tmR, "Team Actions")
+	addButtons(tmR, {
+		{ text = "Equip Now", actionId = "EquipTeamNow" },
+		{ text = "Save Team", actionId = "SaveTeamSlot" },
+	})
+
+	local swL, swR = pages["Join"].Views["Swordsmith"].Left, pages["Join"].Views["Swordsmith"].Right
+	addSection(swL, "Swordsmith & Misty Tower")
+	addToggle(swL, "Swordsmith Village", "AutoSwordsmith")
+	addToggle(swL, "Misty Tower", "AutoMistyTower")
+	addSection(swR, "Defenses & Forge")
+	addToggle(swR, "Defenses", "AutoDefenses")
+	addToggle(swR, "Forge", "AutoForge")
+end
+
+-- 5. PRIORITY
+do
+	local L, R = pages["Priority"].Views["Default"].Left, pages["Priority"].Views["Default"].Right
+	addSection(L, "Join Priority (Left)")
+	addSlider(L, "Challenge", "PrioChallenge", 0, 100, 1, "")
+	addSlider(L, "Daily Challenge", "PrioDailyChallenge", 0, 100, 1, "")
+	addSlider(L, "Contracts", "PrioContracts", 0, 100, 1, "")
+	addSlider(L, "Event Challenge", "PrioEvent", 0, 100, 1, "")
+	addSlider(L, "Artifact Raid", "PrioRaids", 0, 100, 1, "")
+	addSlider(L, "Swordsmith Village", "PrioSwordsmith", 0, 100, 1, "")
+
+	addSection(R, "Join Priority (Right)")
+	addSlider(R, "Portals", "PrioPortals", 0, 100, 1, "")
+	addSlider(R, "Dungeon", "PrioDungeon", 0, 100, 1, "")
+	addSlider(R, "Raid", "PrioRaid", 0, 100, 1, "")
+	addSlider(R, "Infinity Castle", "PrioInfinityCastle", 0, 100, 1, "")
+	addSlider(R, "Misty Tower", "PrioMistyTower", 0, 100, 1, "")
+	addSlider(R, "Story / Infinite", "PrioStoryInfinite", 0, 100, 1, "")
+end
+
+-- 6. GAME
+do
+	local L, R = pages["Game"].Views["Default"].Left, pages["Game"].Views["Default"].Right
+	addSection(L, "Match")
+	addToggle(L, "Auto Vote Start", "AutoVoteStart")
+	addToggle(L, "Auto Skip Wave", "AutoSkipWave")
+	addToggle(L, "Auto Next", "AutoNext")
+	addToggle(L, "Auto Retry", "AutoRetry")
+	addToggle(L, "Auto Leave", "AutoLeave")
+	addToggle(L, "Vote To Lose (XP)", "VoteToLoseXP")
+
+	addSection(L, "Wave Rules")
+	addSlider(L, "Sell Farm Units", "SellFarmOnWave", 0, 100, 1, "w")
+	addSlider(L, "Sell All Units (Infinite)", "SellAllUnitsInfinity", 0, 150, 1, "w")
+	addSlider(L, "Lobby On Infinite Wave", "LobbyOnInfiniteWave", 0, 150, 1, "w")
+	addSlider(L, "Leave When Players Below", "LeaveWhenPlayersBelow", 0, 6, 1, "")
+	addDropdown(L, "Modes", "Modes", { "Event Challenge", "Story", "Dungeon", "Infinite" })
+
+	addSection(R, "Abilities")
+	addSlider(R, "Buff Uptime", "BuffUptime", 0, 100, 1, "%")
+	addToggle(R, "100% Buff Unit", "HundredPercentBuffUnit")
+	addToggle(R, "100% Buff", "HundredPercentBuff")
+	addSlider(R, "Wait After Inf (s)", "WaitAfterInfSec", 0, 60, 1, "s")
+	addToggle(R, "Auto Ability", "AutoAbility")
+	addDropdown(R, "Units", "AbilityUnits", { "All", "DPS", "Support" })
+	addDropdown(R, "Cast When", "AbilityCastWhen", { "Ready", "Boss Wave", "Cooldown" })
+	addSlider(R, "Wait For Enemies (s)", "WaitForEnemiesSec", 0, 30, 1, "s")
+	addSlider(R, "Enemies On Map At Least", "EnemiesOnMapAtLeast", 0, 50, 1, "")
+	addToggle(R, "Snow Reaper Blizzard", "SnowReaperBlizzard")
+	addToggle(R, "Blr Full", "BlrFull")
+	addToggle(R, "Move To Auto Aim", "MoveToAutoAim")
+
+	addSection(R, "Mahoraga")
+	addToggle(R, "Auto Mahoraga", "AutoMahoraga")
+	addDropdown(R, "Mode", "MahoragaMode", { "Balanced", "Aggressive", "Defensive" })
+	addInfo(R, "Adaptation Order: " .. tostring(State.MahoragaAdaptOrder), 28)
+	addDropdown(R, "Add An Adaptation", "MahoragaAddAdapt", { "Slash", "Pierce", "Elemental", "AOE" })
+end
+
+-- 7. LOBBY
+do
+	local L, R = pages["Lobby"].Views["Default"].Left, pages["Lobby"].Views["Default"].Right
+	addSection(L, "Claims")
+	addToggle(L, "Auto Claim Quests", "AutoClaimQuests")
+	addToggle(L, "Auto Claim Milestones", "AutoClaimMilestones")
+	addToggle(L, "Auto Claim Summer Bingo", "AutoClaimSummerBingo")
+	addToggle(L, "Accept Event Quests", "AcceptEventQuests")
+	addDropdown(L, "Sell Sky Portals Up To Tier", "SellSkyPortalsTier", { "None", "Tier 1", "Tier 2", "Tier 3" })
+
+	addSection(L, "Merchants")
+	addToggle(L, "Auto Buy Merchant", "AutoBuyMerchant")
+	addDropdown(L, "Merchant Items", "MerchantItem", { "Star Remnant", "Summon Ticket", "Trait Reroll" })
+	addToggle(L, "Lobby On Restock", "LobbyOnRestock")
+	addToggle(L, "Auto Buy Summer Merchant", "AutoBuySummerMerchant")
+	addDropdown(L, "Summer Merchant Items", "SummerMerchantItem", { "Summer Ticket", "Star Remnant", "Blessing" })
+
+	addSection(R, "Skins & Shops")
+	addToggle(R, "Auto Sell Skins", "AutoSellSkins")
+	addDropdown(R, "Sell Rarities", "SkinSellRarity", { "Rare", "Epic", "Legendary" })
+	addToggle(R, "Never Sell", "SkinNeverSell")
+	addSlider(R, "Keep Copies", "SkinKeepCopies", 0, 10, 1, "")
+	addToggle(R, "Always Keep One", "SkinAlwaysKeepOne")
+	addToggle(R, "Auto Buy Gold Shop", "AutoBuyGoldShop")
+	addToggle(R, "Auto Buy Raid Shop", "AutoBuyRaidShop")
+	addToggle(R, "Auto Buy Gambler Shop", "AutoBuyGamblerShop")
+
+	addSection(R, "Summon, Charms & Traits")
+	addToggle(R, "Auto Summon", "AutoSummon")
+	addDropdown(R, "Banner", "SummonBanner", { "Special", "Standard", "Event" })
+	addDropdown(R, "Mode", "SummonMode", { "10x", "1x" })
+	addDropdown(R, "Stop At", "StopAt", { "Mythic", "Secret", "Exclusive" })
+	addToggle(R, "Auto Charms", "AutoCharms")
+	addDropdown(R, "Charm Target", "CharmTarget", { "Damage", "Range", "Speed" })
+	addToggle(R, "Auto Trait Reroll", "AutoTraitReroll")
+	addDropdown(R, "Trait Target", "TraitTarget", { "Sovereign", "Vanguard", "Celestial" })
+	addToggle(R, "Auto Buy Summer Shop", "AutoBuySummerShop")
+end
+
+-- 8. WEBHOOK
+do
+	local L, R = pages["Webhook"].Views["Default"].Left, pages["Webhook"].Views["Default"].Right
+	addSection(L, "Webhook")
+	addToggle(L, "Enable Webhook", "WebhookEnabled")
+	addToggle(L, "Send On Match End", "WebhookOnMatchEnd")
+	addToggle(L, "Send On Item Drop", "WebhookOnItemDrop")
+	addToggle(L, "Ping On Rare Drop", "PingOnRareDrop")
+	addToggle(L, "Ping @everyone", "PingEveryone")
+	addSlider(L, "Ping Only On Less", "PingOnlyOnLess", 0, 50, 1, "")
+
+	addSection(R, "Details")
+	addInput(R, "Discord Webhook URL...", "WebhookUrl")
+	addInput(R, "Discord User ID...", "DiscordUserId")
+	addButtons(R, {
+		{
+			text = "Send Test",
+			onClick = function(b)
+				if Hub.Runtime and Hub.Runtime.SendWebhook then
+					local ok = Hub.Runtime.SendWebhook("BigFoot v1.3.5 webhook test for " .. LocalPlayer.Name)
+					b.Text = ok and "Sent" or "Check URL"
+				end
+			end,
+		},
+	})
+end
+
+-- 9. MISC
+do
+	local L, R = pages["Misc"].Views["Default"].Left, pages["Misc"].Views["Default"].Right
+	addSection(L, "Pause")
+	addButtons(L, {
+		{ text = "Pause All", onClick = function() State.PauseAll = true end },
+		{ text = "Resume All", onClick = function() State.PauseAll = false end },
+	})
+	addSection(L, "Session")
+	addToggle(L, "Auto Execute", "AutoExecute")
+	addToggle(L, "Auto Reconnect", "AutoReconnect")
+	addToggle(L, "Anti-AFK", "AntiAFK")
+	addToggle(L, "Auto Redeem Codes", "AutoRedeemCodes")
+
+	addSection(R, "Performance")
+	addToggle(R, "Ultra FPS Boost", "UltraFPSBoost")
+	addToggle(R, "Black Screen", "BlackScreen", function(enabled) blackOverlay.Visible = enabled end)
+	addToggle(R, "Delete Map", "DeleteMap")
+	addToggle(R, "Delete Enemies", "DeleteEnemies")
+end
+
+blackExitBtn.MouseButton1Click:Connect(function()
+	State.BlackScreen = false
+	blackOverlay.Visible = false
+end)
+
+-- 10. SETTINGS
+do
+	local L, R = pages["Settings"].Views["Default"].Left, pages["Settings"].Views["Default"].Right
+	addSection(L, "Config")
+	local cfgBox = addInput(L, "config name", "ConfigName")
+
+	local cfgStatus = Instance.new("TextLabel")
+	cfgStatus.LayoutOrder = nextOrder()
+	cfgStatus.Size = UDim2.new(1, 0, 0, 14)
+	cfgStatus.BackgroundTransparency = 1
+	cfgStatus.TextColor3 = Pal.Accent
+	cfgStatus.Font = Enum.Font.Gotham
+	cfgStatus.TextSize = 9
+	cfgStatus.TextXAlignment = Enum.TextXAlignment.Left
+	cfgStatus.Text = "Config: " .. tostring(State.ConfigName)
+	cfgStatus.ZIndex = 924
+	cfgStatus.Parent = L
+	table.insert(refreshCallbacks, function() cfgStatus.TextColor3 = Pal.Accent end)
+
+	addButtons(L, {
+		{ text = "Create", onClick = function() local _, s = saveConfig(cfgBox.Text); cfgBox.Text = s; cfgStatus.Text = "Created: " .. s end },
+		{ text = "Save", onClick = function() local _, s = saveConfig(cfgBox.Text); cfgBox.Text = s; cfgStatus.Text = "Saved: " .. s end },
+	})
+	addButtons(L, {
+		{ text = "Load", onClick = function() local ok, l = loadConfig(cfgBox.Text); cfgBox.Text = tostring(State.ConfigName); cfgStatus.Text = ok and ("Loaded: " .. l) or ("Missing: " .. l) end },
+		{ text = "Delete", onClick = function() local _, d = deleteConfig(cfgBox.Text); cfgStatus.Text = "Deleted: " .. d end },
+	})
+	addToggle(L, "Set autoload", "SetAutoload", function() writeAutoloadMeta(State.ConfigName) end)
+	addToggle(L, "Autoload mode", "AutoloadMode", function() writeAutoloadMeta(State.ConfigName) end)
+
+	addSection(L, "Autoload-mode")
+	addToggle(L, "Autoload saved config", "AutoloadSavedConfig", function() writeAutoloadMeta(State.ConfigName) end)
+	addButtons(L, {
+		{ text = "Refresh list", actionId = "RefreshConfigList" },
+		{
+			text = "Copy code",
+			actionId = "CopyConfigCode",
+			onClick = function(b)
+				if setclipboard then
+					local snap = {}
+					for k, v in pairs(State) do if k ~= "SavedConfigs" then snap[k] = v end end
+					pcall(setclipboard, HttpService:JSONEncode(snap))
+					b.Text = "Copied"
+				end
+			end,
+		},
+	})
+	addInput(L, "paste a config code...", "ConfigCodeInput")
+	addButtons(L, {
+		{
+			text = "Import code",
+			actionId = "ImportConfigCode",
+			onClick = function(b)
+				local ok, dec = pcall(function() return HttpService:JSONDecode(State.ConfigCodeInput or "") end)
+				if ok and type(dec) == "table" then
+					for k, v in pairs(dec) do
+						if k ~= "SavedConfigs" and k ~= "UltraFPSBoost" and k ~= "DeleteMap" and k ~= "DeleteEnemies" and k ~= "BlackScreen" then
+							State[k] = v
+						end
+					end
+					applyThemeVisuals()
+					b.Text = "Imported"
+				end
+			end,
+		},
+	})
+
+	addSection(L, "Menu")
+	addToggle(L, "Auto hide UI after execute", "AutoHideUIAfterExec", function(v)
+		if v then mainWin.Visible = false end
+	end)
+	addToggle(L, "Top bar ticker", "TopBarTicker", function(v) topHud.Visible = v end)
+	addToggle(L, "Mobile toggle button", "MobileToggleBtn", applyThemeVisuals)
+	addToggle(L, "Dim background", "DimBackground")
+	addDropdown(L, "Weather", "MenuWeather", { "None", "Rain", "Snow", "Embers" })
+	addSlider(L, "Weather area", "WeatherArea", 0, 100, 1, "%")
+	addSlider(L, "Weather amount", "WeatherAmount", 0, 100, 1, "%")
+	addSlider(L, "Weather size", "WeatherSize", 0, 100, 1, "%")
+	addToggle(L, "Draggable cards", "DraggableCards", function(v)
+		for _, c in ipairs(cards) do
+			c.Frame.Active = v
+			c.Frame.Draggable = v
+		end
+	end)
+	addToggle(L, "Collapse sidebar", "CollapseSidebar", applyThemeVisuals)
+	addToggle(L, "Auto scale to screen", "AutoScaleToScreen")
+	addSlider(L, "UI scale", "UIScale", 70, 130, 1, "%", applyThemeVisuals)
+	addDropdown(L, "Font", "FontPreset", { "Gotham", "SourceSans", "RobotoMono" })
+	addButtons(L, {
+		{
+			text = "Reset card layout",
+			actionId = "ResetCardLayout",
+			onClick = function()
+				State.UIScale = 100
+				State.CardOpacity = 100
+				State.WindowOpacity = 100
+				State.CollapseSidebar = false
+				applyThemeVisuals()
+			end,
+		},
+		{ text = "Unload", onClick = function() screenGui:Destroy() end },
+	})
+
+	addSection(R, "Theme")
+	addDropdown(R, "Preset", "ThemePreset", { "BigFoot", "Midnight", "Amber" }, applyThemeVisuals)
+	addToggle(R, "Window glow", "WindowGlow", applyThemeVisuals)
+	addToggle(R, "Element glow", "ElementGlow", applyThemeVisuals)
+	addSlider(R, "Card opacity", "CardOpacity", 20, 100, 1, "%", applyThemeVisuals)
+	addSlider(R, "Window opacity", "WindowOpacity", 40, 100, 1, "%", applyThemeVisuals)
+	addToggle(R, "Accent gradient", "AccentGradient", applyThemeVisuals)
+	addSlider(R, "Gradient angle", "GradientAngle", 0, 360, 1, "°", applyThemeVisuals)
+	addToggle(R, "Shimmer", "ShimmerEnabled")
+	addToggle(R, "Window gradient", "WindowGradient", applyThemeVisuals)
+	addDropdown(R, "Background", "BackgroundPreset", { "Default", "Dark", "Charcoal" }, applyThemeVisuals)
+	addDropdown(R, "Panel", "PanelPreset", { "Default", "Soft", "Contrast" }, applyThemeVisuals)
+	addDropdown(R, "Element", "ElementPreset", { "Default", "Flat", "Outlined" }, applyThemeVisuals)
+	addDropdown(R, "Outline", "OutlinePreset", { "Default", "Thin", "Glow" }, applyThemeVisuals)
+	addDropdown(R, "Accent", "AccentColorName", { "Amber", "Orange", "Gold" }, applyThemeVisuals)
+	addDropdown(R, "Accent 2", "Accent2ColorName", { "Gold", "Sunset", "Coral" }, applyThemeVisuals)
+	addDropdown(R, "Text", "TextColorName", { "Light", "Warm", "Crisp" }, applyThemeVisuals)
+	addDropdown(R, "DimText", "DimTextColorName", { "Muted", "Ash", "Slate" }, applyThemeVisuals)
+	addDropdown(R, "Risky", "RiskyColorName", { "Crimson", "Ember", "Rose" }, applyThemeVisuals)
+	addDropdown(R, "Wallpaper", "WallpaperPreset", { "None", "Grid", "Dots" }, applyThemeVisuals)
+	addDropdown(R, "Icon", "IconPreset", { "Default", "Minimal", "Bold" }, applyThemeVisuals)
+	addDropdown(R, "Pattern", "PatternPreset", { "None", "Diagonal", "Mesh" }, applyThemeVisuals)
+	addInput(R, "custom theme name", "CustomThemeName")
+	addButtons(R, {
+		{ text = "Create", actionId = "CreateTheme" },
+		{ text = "Delete", actionId = "DeleteTheme" },
+	})
+	addButtons(R, {
+		{ text = "Copy code", actionId = "CopyThemeCode" },
+		{ text = "Import code", actionId = "ImportThemeCode" },
+	})
+	addButtons(R, { { text = "Save theme", actionId = "SaveTheme" } })
+end
+
+local accTime = 0
+RunService.RenderStepped:Connect(function(dt)
+	if not topHud.Visible then return end
+	accTime += dt
+	if accTime >= 0.35 then
+		local fps = math.clamp(math.floor(1 / math.max(dt, 0.001) + 0.5), 1, 240)
+		local pingMs = 99
+		pcall(function()
+			local pingItem = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]
+			if pingItem then pingMs = math.floor(pingItem:GetValue() + 0.5) end
+		end)
+		topHudText.Text = "BigFoot v1.3.5 | Anime Adventures   " .. tostring(fps) .. " fps   " .. tostring(pingMs) .. " ms"
+		accTime = 0
+	end
+end)
+
+local persistedMeta = readAutoloadMeta()
+if persistedMeta then
+	if type(persistedMeta.ConfigName) == "string" and trim(persistedMeta.ConfigName) ~= "" then
+		State.ConfigName = trim(persistedMeta.ConfigName)
+	end
+	if persistedMeta.SetAutoload ~= nil then State.SetAutoload = persistedMeta.SetAutoload == true end
+	if persistedMeta.AutoloadMode ~= nil then State.AutoloadMode = persistedMeta.AutoloadMode == true end
+	if persistedMeta.AutoloadSavedConfig ~= nil then State.AutoloadSavedConfig = persistedMeta.AutoloadSavedConfig == true end
+	if persistedMeta.AutoLoadLastConfig ~= nil then State.AutoLoadLastConfig = persistedMeta.AutoLoadLastConfig == true end
+end
+
+applyThemeVisuals()
+if State.SetAutoload or State.AutoloadMode or State.AutoloadSavedConfig or State.AutoLoadLastConfig then
+	loadConfig(State.ConfigName)
+end
+selectTab("Home")
+
+-- ============================================================================
+-- FULL CLIENT RUNTIME ENGINE (Macro Record/Play, Match Auto-Play, Lobby, Misc)
+-- ============================================================================
+Hub.Runtime = Hub.Runtime or {}
+local Runtime = Hub.Runtime
+Runtime.MacroSteps = Runtime.MacroSteps or {}
+Runtime.Runs = Runtime.Runs or 0
+Runtime.Wins = Runtime.Wins or 0
+Runtime.StatusText = "Ready"
+Runtime._SpawnedCounts = Runtime._SpawnedCounts or {}
+Runtime._LastWave = Runtime._LastWave or 0
+
+local MACRO_DIR = "BigFoot_v135_Macros"
+local startClock = os.clock()
+
+local function getMacroFilePath(name)
+	local clean = trim(name)
+	if clean == "" then clean = "summer_hunt" end
+	return MACRO_DIR .. "/" .. clean .. ".json", clean
+end
+
+function Runtime.SaveMacroFile(name)
+	local path, clean = getMacroFilePath(name)
+	State.MacroName = clean
+	local payload = HttpService:JSONEncode(Runtime.MacroSteps or {})
+	if writefile then
+		if makefolder and isfolder then
+			pcall(function()
+				if not isfolder(MACRO_DIR) then makefolder(MACRO_DIR) end
+			end)
+		end
+		pcall(function() writefile(path, payload) end)
+	end
+	if macroCountBox then
+		macroCountBox.Text = "Steps: " .. tostring(#(Runtime.MacroSteps or {})) .. " recorded"
+	end
+	if homeStatsBox then
+		homeStatsBox.Text = string.format("Runs: %d   •   Wins: %d   •   Macro Steps: %d", Runtime.Runs, Runtime.Wins, #(Runtime.MacroSteps or {}))
+	end
+end
+
+function Runtime.LoadMacroFile(name)
+	local path, clean = getMacroFilePath(name)
+	State.MacroName = clean
+	if isfile and readfile then
+		pcall(function()
+			if isfile(path) then
+				local decoded = HttpService:JSONDecode(readfile(path))
+				if type(decoded) == "table" then
+					Runtime.MacroSteps = decoded
+				end
+			end
+		end)
+	end
+	if macroCountBox then
+		macroCountBox.Text = "Steps: " .. tostring(#(Runtime.MacroSteps or {})) .. " recorded"
+	end
+	if homeStatsBox then
+		homeStatsBox.Text = string.format("Runs: %d   •   Wins: %d   •   Macro Steps: %d", Runtime.Runs, Runtime.Wins, #(Runtime.MacroSteps or {}))
+	end
+end
+
+function Runtime.SendWebhook(contentText)
+	if not State.WebhookEnabled and contentText == nil then return false end
+	local url = trim(State.WebhookUrl)
+	if url == "" then return false end
+	local pingPrefix = ""
+	if State.PingEveryone then
+		pingPrefix = "@everyone "
+	elseif trim(State.DiscordUserId) ~= "" then
+		pingPrefix = "<@" .. trim(State.DiscordUserId) .. "> "
+	end
+	local body = {
+		content = pingPrefix .. tostring(contentText or ("BigFoot v1.3.5 update for " .. LocalPlayer.Name)),
+		username = "BigFoot v1.3.5",
+	}
+	local reqFn = (syn and syn.request) or (http and http.request) or http_request or request
+	if reqFn then
+		local ok = pcall(function()
+			reqFn({
+				Url = url,
+				Method = "POST",
+				Headers = { ["Content-Type"] = "application/json" },
+				Body = HttpService:JSONEncode(body),
+			})
+		end)
+		return ok
+	end
+	return false
+end
+
+local function findRemote(name)
+	local ep = ReplicatedStorage:FindFirstChild("endpoints")
+	if ep then
+		local c2s = ep:FindFirstChild("client_to_server")
+		if c2s and c2s:FindFirstChild(name) then
+			return c2s:FindFirstChild(name)
+		end
+	end
+	for _, desc in ipairs(ReplicatedStorage:GetDescendants()) do
+		if (desc:IsA("RemoteEvent") or desc:IsA("RemoteFunction")) and string.find(string.lower(desc.Name), string.lower(name), 1, true) then
+			return desc
+		end
+	end
+	return nil
+end
+
+local function getWaveValue()
+	local w = workspace:FindFirstChild("_wave_num")
+	if w and w:IsA("ValueBase") then return tonumber(w.Value) or 0 end
+	return 0
+end
+
+local function inMatch()
+	return workspace:FindFirstChild("_UNITS") ~= nil or getWaveValue() > 0
+end
+
+local function isOwnedUnit(obj)
+	if not obj then return false end
+	if obj:GetAttribute("potency_stat") ~= nil or obj:GetAttribute("range_stat") ~= nil then
+		return true
+	end
+	local statsFolder = obj:FindFirstChild("_stats")
+	if statsFolder then
+		local stOwner = statsFolder:FindFirstChild("Player") or statsFolder:FindFirstChild("Owner")
+		if stOwner and stOwner:IsA("ValueBase") then
+			return tostring(stOwner.Value) == LocalPlayer.Name or tostring(stOwner.Value) == tostring(LocalPlayer.UserId)
+		end
+	end
+	local ownerVal = obj:FindFirstChild("Owner") or obj:FindFirstChild("Player")
+	if ownerVal and ownerVal:IsA("ValueBase") then
+		return tostring(ownerVal.Value) == LocalPlayer.Name or tostring(ownerVal.Value) == tostring(LocalPlayer.UserId)
+	end
+	for _, d in ipairs(obj:GetDescendants()) do
+		if d:IsA("BillboardGui") or d:IsA("SurfaceGui") then
+			for _, t in ipairs(d:GetDescendants()) do
+				if t:IsA("TextLabel") and string.find(string.lower(t.Text), string.lower(LocalPlayer.Name), 1, true) then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+local function getOwnedUnits()
+	local out = {}
+	local unitsFolder = workspace:FindFirstChild("_UNITS")
+	if not unitsFolder then return out end
+	for _, u in ipairs(unitsFolder:GetChildren()) do
+		if isOwnedUnit(u) then
+			table.insert(out, u)
+		end
+	end
+	return out
+end
+
+local function getRoadCFrame(pct)
+	local road = workspace:FindFirstChild("_road")
+	if road then
+		local parts = {}
+		for _, p in ipairs(road:GetDescendants()) do
+			if p:IsA("BasePart") then table.insert(parts, p) end
+		end
+		if #parts > 0 then
+			local idx = math.clamp(math.floor((math.clamp(pct or 30, 0, 100) / 100) * (#parts - 1)) + 1, 1, #parts)
+			local target = parts[idx]
+			return target.CFrame * CFrame.new(0, target.Size.Y * 0.5 + 1.5, 0)
+		end
+	end
+	local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if hrp then return hrp.CFrame * CFrame.new(0, 0, -6) end
+	return CFrame.new(0, 4, 0)
+end
+
+local function recordStep(stepType, payload)
+	if not State.MacroRecording or State.PauseAll then return end
+	table.insert(Runtime.MacroSteps, {
+		t = math.floor((os.clock() - startClock) * 100) / 100,
+		wave = getWaveValue(),
+		type = stepType,
+		data = payload,
+	})
+	if macroCountBox then
+		macroCountBox.Text = "Steps: " .. tostring(#Runtime.MacroSteps) .. " recorded"
+	end
+end
+
+local function executeMacroStep(step)
+	if not step or type(step) ~= "table" then return end
+	if step.type == "spawn" then
+		local rem = findRemote("spawn_unit")
+		if rem then
+			pcall(function()
+				if rem:IsA("RemoteFunction") then rem:InvokeServer(step.data.slot, step.data.cf)
+				else rem:FireServer(step.data.slot, step.data.cf) end
+			end)
+		end
+	elseif step.type == "upgrade" then
+		local rem = findRemote("upgrade_unit_ingame")
+		if rem and step.data and step.data.unit then
+			pcall(function()
+				if rem:IsA("RemoteFunction") then rem:InvokeServer(step.data.unit)
+				else rem:FireServer(step.data.unit) end
+			end)
+		end
+	end
+end
+
+task.spawn(function()
+	while screenGui.Parent do
+		task.wait(1.0)
+		if State.PauseAll then
+			Runtime.StatusText = "Paused"
+			continue
+		end
+
+		local wave = getWaveValue()
+		if wave > 0 and wave < Runtime._LastWave then
+			Runtime._SpawnedCounts = {}
+			Runtime.Runs += 1
+			Runtime.Wins += 1
+			if State.WebhookEnabled and State.WebhookOnMatchEnd then
+				Runtime.SendWebhook("Match finished on wave " .. tostring(Runtime._LastWave) .. " (Total Runs: " .. tostring(Runtime.Runs) .. ")")
+			end
+		end
+		Runtime._LastWave = wave
+
+		if inMatch() then
+			local voteRem = findRemote("vote_start")
+			if State.AutoVoteStart and voteRem then
+				pcall(function()
+					if voteRem:IsA("RemoteFunction") then voteRem:InvokeServer() else voteRem:FireServer() end
+				end)
+			end
+
+			local skipRem = findRemote("vote_wave_skip")
+			if State.AutoSkipWave and wave >= 1 and skipRem then
+				pcall(function()
+					if skipRem:IsA("RemoteFunction") then skipRem:InvokeServer() else skipRem:FireServer() end
+				end)
+			end
+
+			if State.MacroPlaying and #(Runtime.MacroSteps or {}) > 0 then
+				Runtime.StatusText = "Playing Macro (" .. tostring(State.MacroName) .. ")"
+				local speed = tonumber(State.MacroSpeed) or 1
+				for idx, st in ipairs(Runtime.MacroSteps) do
+					if not State.MacroPlaying or State.PauseAll then break end
+					if macroStepBox then
+						macroStepBox.Text = "Macro: " .. tostring(State.MacroName) .. "  |  Step: " .. tostring(idx) .. "/" .. tostring(#Runtime.MacroSteps)
+					end
+					executeMacroStep(st)
+					task.wait(math.max(0.15, 0.45 / speed))
+				end
+				if not State.MacroLoop then
+					State.MacroPlaying = false
+				end
+			elseif State.AutoPlay then
+				Runtime.StatusText = "Auto Playing (Wave " .. tostring(wave) .. ")"
+				local slotNum = tonumber(string.match(tostring(State.SelectedUnitSlot or "1"), "%d+")) or 1
+				if State.FarmUnitsFirst then slotNum = 1 end
+				local maxPlaceMap = {
+					[1] = State.Slot1MaxPlace or 10,
+					[2] = State.Slot2MaxPlace or 10,
+					[3] = State.Slot3MaxPlace or 10,
+					[4] = State.Slot4MaxPlace or 10,
+					[5] = State.Slot5MaxPlace or 10,
+					[6] = State.Slot6MaxPlace or 10,
+				}
+				local spawnedThisSlot = Runtime._SpawnedCounts[slotNum] or 0
+				local placeFrom = tonumber(State.SlotPlaceFromWave) or 0
+				if wave >= placeFrom and spawnedThisSlot < (maxPlaceMap[slotNum] or 10) then
+					local spawnRem = findRemote("spawn_unit")
+					local cf = getRoadCFrame(State.SlotPathPosition or State.PathPosition)
+					if spawnRem then
+						pcall(function()
+							if spawnRem:IsA("RemoteFunction") then spawnRem:InvokeServer(slotNum, cf)
+							else spawnRem:FireServer(slotNum, cf) end
+						end)
+						Runtime._SpawnedCounts[slotNum] = spawnedThisSlot + 1
+						recordStep("spawn", { slot = slotNum, cf = cf })
+					end
+				end
+
+				local upgFrom = tonumber(State.SlotUpgradeFromWave) or 0
+				if (State.AutoUpgrade or State.UpgradeWhileSaving) and wave >= upgFrom then
+					local upgRem = findRemote("upgrade_unit_ingame")
+					if upgRem then
+						for _, u in ipairs(getOwnedUnits()) do
+							pcall(function()
+								if upgRem:IsA("RemoteFunction") then upgRem:InvokeServer(u)
+								else upgRem:FireServer(u) end
+							end)
+							recordStep("upgrade", { unit = u })
+						end
+					end
+				end
+			elseif State.AutoUpgrade then
+				Runtime.StatusText = "Auto Upgrading (Wave " .. tostring(wave) .. ")"
+				local upgRem = findRemote("upgrade_unit_ingame")
+				if upgRem then
+					for _, u in ipairs(getOwnedUnits()) do
+						pcall(function()
+							if upgRem:IsA("RemoteFunction") then upgRem:InvokeServer(u)
+							else upgRem:FireServer(u) end
+						end)
+					end
+				end
+			else
+				Runtime.StatusText = "In Match (Idle)"
+			end
+
+			if wave >= 1 then
+				if State.AutoRetry then
+					local retryRem = findRemote("request_auto_restart") or findRemote("set_game_finished_vote")
+					if retryRem then
+						pcall(function()
+							if retryRem:IsA("RemoteFunction") then retryRem:InvokeServer("Replay") else retryRem:FireServer("Replay") end
+						end)
+					end
+				elseif State.AutoLeave then
+					local leaveRem = findRemote("set_game_finished_vote") or findRemote("teleport_back_to_lobby")
+					if leaveRem then
+						pcall(function()
+							if leaveRem:IsA("RemoteFunction") then leaveRem:InvokeServer("Leave") else leaveRem:FireServer("Leave") end
+						end)
+					end
+				end
+			end
+		else
+			Runtime.StatusText = "In Lobby / Ready"
+			if State.AutoClaimQuests then
+				local qRem = findRemote("claim_quest") or findRemote("quest")
+				if qRem then pcall(function() qRem:FireServer() end) end
+			end
+			if State.AutoClaimMilestones then
+				local mRem = findRemote("milestone") or findRemote("claim")
+				if mRem then pcall(function() mRem:FireServer() end) end
+			end
+			if State.AutoSummon then
+				local sRem = findRemote("summon")
+				if sRem then pcall(function() sRem:FireServer(State.SummonBanner, State.SummonMode) end) end
+			end
+		end
+
+		if State.UltraFPSBoost then
+			pcall(function()
+				settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+			end)
+		end
+
+		if State.DeleteMap then
+			pcall(function()
+				for _, name in ipairs({ "Map", "Environment", "LobbyMap", "Scenery" }) do
+					local m = workspace:FindFirstChild(name)
+					if m then m:Destroy() end
+				end
+			end)
+		end
+
+		if State.DeleteEnemies then
+			pcall(function()
+				local eFolder = workspace:FindFirstChild("_ENEMIES") or workspace:FindFirstChild("Enemies")
+				if eFolder then eFolder:ClearAllChildren() end
+			end)
+		end
+
+		if State.AutoRedeemCodes then
+			local cRem = findRemote("redeem_code") or findRemote("code")
+			if cRem then
+				for _, code in ipairs({ "SUMMER2026", "BIGFOOT135", "RELEASE" }) do
+					pcall(function() cRem:FireServer(code) end)
+				end
+			end
+		end
+
+		local elapsed = math.floor(os.clock() - startClock)
+		local mins = math.floor(elapsed / 60)
+		local secs = elapsed % 60
+		local ownedCount = #getOwnedUnits()
+		local pingMs = 99
+		pcall(function()
+			local pingItem = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]
+			if pingItem then pingMs = math.floor(pingItem:GetValue() + 0.5) end
+		end)
+
+		if homeStatusBox then
+			homeStatusBox.Text = string.format(
+				"Time: %02dm %02ds  |  Ping: %d ms  |  Status: %s\nRuns: %d  |  Wins: %d  |  Wave: %d  |  Owned: %d",
+				mins, secs, pingMs, Runtime.StatusText, Runtime.Runs, Runtime.Wins, wave, ownedCount
+			)
+		end
+		if homeStatsBox then
+			homeStatsBox.Text = string.format(
+				"Runs: %d   •   Wins: %d   •   Macro Steps: %d",
+				Runtime.Runs, Runtime.Wins, #(Runtime.MacroSteps or {})
+			)
+		end
+		if autoPlayStatusBox then
+			autoPlayStatusBox.Text = Runtime.StatusText .. "  |  Units: " .. tostring(ownedCount)
+		end
+	end
+end)
+
+-- Expanded action handlers across Home, Macro, Join, Lobby, Webhook, Misc & Settings
+local CUSTOM_THEMES_FILE = CONFIG_DIR .. "/_custom_themes.json"
+local TEAMS_FILE = CONFIG_DIR .. "/_saved_teams.json"
+
+local function loadCustomThemes()
+	if isfile and readfile then
+		local ok, dec = pcall(function()
+			if isfile(CUSTOM_THEMES_FILE) then return HttpService:JSONDecode(readfile(CUSTOM_THEMES_FILE)) end
+			return {}
+		end)
+		if ok and type(dec) == "table" then return dec end
+	end
+	return {}
+end
+
+local function saveCustomThemes(tbl)
+	if not writefile then return end
+	ensureDir()
+	pcall(function() writefile(CUSTOM_THEMES_FILE, HttpService:JSONEncode(tbl or {})) end)
+end
+
+local function fireNamedRemote(candidates, ...)
+	local args = { ... }
+	for _, nm in ipairs(candidates) do
+		local rem = findRemote(nm)
+		if rem then
+			local ok = pcall(function()
+				if rem:IsA("RemoteFunction") then
+					rem:InvokeServer(unpack(args))
+				else
+					rem:FireServer(unpack(args))
+				end
+			end)
+			if ok then return true end
+		end
+	end
+	return false
+end
+
+local baseOnButtonClicked = Hub.Hooks.OnButtonClicked
+Hub.Hooks.OnButtonClicked = function(actionId, st)
+	if baseOnButtonClicked then pcall(baseOnButtonClicked, actionId, st) end
+	if actionId == "ReplaceKey" then
+		Runtime.StatusText = "Key status: Free (Verified)"
+	elseif actionId == "EquipTeamNow" then
+		fireNamedRemote({ "equip_team", "select_team", "team_equip" }, st.SavedTeamSlot)
+		Runtime.StatusText = "Equipped " .. tostring(st.SavedTeamSlot)
+	elseif actionId == "SaveTeamSlot" then
+		if writefile then
+			ensureDir()
+			local existing = {}
+			if isfile and readfile then
+				pcall(function()
+					if isfile(TEAMS_FILE) then existing = HttpService:JSONDecode(readfile(TEAMS_FILE)) or {} end
+				end)
+			end
+			existing[tostring(st.SavedTeamSlot or "Team 1")] = {
+				slot = st.SavedTeamSlot,
+				selectedUnitSlot = st.SelectedUnitSlot,
+				savedAt = os.time(),
+			}
+			pcall(function() writefile(TEAMS_FILE, HttpService:JSONEncode(existing)) end)
+		end
+		Runtime.StatusText = "Saved " .. tostring(st.SavedTeamSlot)
+	elseif actionId == "RefreshConfigList" then
+		if listfiles then
+			pcall(function()
+				for _, fpath in ipairs(listfiles(CONFIG_DIR)) do
+					local fname = string.match(tostring(fpath), "([^/\\]+)%.json$")
+					if fname and string.sub(fname, 1, 1) ~= "_" then
+						st.SavedConfigs[fname] = st.SavedConfigs[fname] or "{}"
+					end
+				end
+			end)
+		end
+	elseif actionId == "CreateTheme" or actionId == "SaveTheme" then
+		local tName = trim(st.CustomThemeName)
+		if tName == "" then tName = "custom_1" end
+		local themes = loadCustomThemes()
+		themes[tName] = {
+			ThemePreset = st.ThemePreset,
+			BackgroundPreset = st.BackgroundPreset,
+			WindowGlow = st.WindowGlow,
+			ElementGlow = st.ElementGlow,
+			CardOpacity = st.CardOpacity,
+			WindowOpacity = st.WindowOpacity,
+			AccentGradient = st.AccentGradient,
+			GradientAngle = st.GradientAngle,
+			WindowGradient = st.WindowGradient,
+			UIScale = st.UIScale,
+		}
+		saveCustomThemes(themes)
+		st.CustomThemeCode = HttpService:JSONEncode(themes[tName])
+	elseif actionId == "DeleteTheme" then
+		local tName = trim(st.CustomThemeName)
+		if tName ~= "" then
+			local themes = loadCustomThemes()
+			themes[tName] = nil
+			saveCustomThemes(themes)
+		end
+	elseif actionId == "CopyThemeCode" then
+		local tName = trim(st.CustomThemeName)
+		if tName == "" then tName = "custom_1" end
+		local themes = loadCustomThemes()
+		local payload = themes[tName] or {
+			ThemePreset = st.ThemePreset,
+			BackgroundPreset = st.BackgroundPreset,
+			CardOpacity = st.CardOpacity,
+			WindowOpacity = st.WindowOpacity,
+			UIScale = st.UIScale,
+		}
+		local code = HttpService:JSONEncode(payload)
+		st.CustomThemeCode = code
+		if setclipboard then pcall(setclipboard, code) end
+	elseif actionId == "ImportThemeCode" then
+		local ok, dec = pcall(function() return HttpService:JSONDecode(st.CustomThemeCode or "") end)
+		if ok and type(dec) == "table" then
+			for k, v in pairs(dec) do
+				if st[k] ~= nil then st[k] = v end
+			end
+			applyThemeVisuals()
+			syncAllControlVisuals()
+		end
+	end
+end
+
+-- Additional runtime automation across Join, Lobby, Game & Misc tabs
+task.spawn(function()
+	local lastAbilityTick = 0
+	local lastShopTick = 0
+	while screenGui.Parent do
+		task.wait(1.5)
+		if State.PauseAll then continue end
+
+		local wave = getWaveValue()
+		if inMatch() then
+			-- Auto Next / Auto Skip / Auto Retry / Auto Leave wave rules
+			if wave >= 1 then
+				if State.AutoNext then
+					fireNamedRemote({ "vote_next", "next_wave", "set_game_finished_vote" }, "Next")
+				end
+				if State.SellFarmOnWave > 0 and wave >= State.SellFarmOnWave then
+					fireNamedRemote({ "sell_all_farms", "sell_farm_units" }, State.SellFarmOnWave)
+				end
+				if State.SellAllUnitsInfinity > 0 and wave >= State.SellAllUnitsInfinity then
+					fireNamedRemote({ "sell_all_units" }, State.SellAllUnitsInfinity)
+				end
+				if State.LobbyOnInfiniteWave > 0 and wave >= State.LobbyOnInfiniteWave then
+					fireNamedRemote({ "teleport_back_to_lobby", "set_game_finished_vote" }, "Leave")
+				end
+				if State.LeaveWhenPlayersBelow > 0 and #Players:GetPlayers() < State.LeaveWhenPlayersBelow then
+					fireNamedRemote({ "teleport_back_to_lobby", "set_game_finished_vote" }, "Leave")
+				end
+			end
+
+			-- Auto Ability & Mahoraga adaptation helper
+			if State.AutoAbility and (os.clock() - lastAbilityTick) >= math.max(1, tonumber(State.WaitForEnemiesSec) or 2) then
+				lastAbilityTick = os.clock()
+				for _, u in ipairs(getOwnedUnits()) do
+					fireNamedRemote({ "use_active_attack", "use_ability", "unit_ability", "activate_ability" }, u)
+				end
+			end
+			if State.AutoMahoraga then
+				fireNamedRemote({ "mahoraga_adapt", "adaptation", "set_adaptation" }, State.MahoragaMode, State.MahoragaAddAdapt)
+			end
+		else
+			-- Lobby & Join automation when not inside an active match
+			if (os.clock() - lastShopTick) >= 3 then
+				lastShopTick = os.clock()
+				if State.AutoClaimSummerBingo then
+					fireNamedRemote({ "claim_bingo", "summer_bingo" })
+				end
+				if State.AcceptEventQuests then
+					fireNamedRemote({ "accept_event_quest", "event_quest" })
+				end
+				if State.AutoBuyMerchant then
+					fireNamedRemote({ "buy_merchant", "merchant_buy" }, State.MerchantItem)
+				end
+				if State.AutoBuySummerMerchant then
+					fireNamedRemote({ "buy_summer_merchant", "summer_merchant" }, State.SummerMerchantItem)
+				end
+				if State.AutoBuyGoldShop then
+					fireNamedRemote({ "buy_gold_shop", "gold_shop" })
+				end
+				if State.AutoBuyRaidShop then
+					fireNamedRemote({ "buy_raid_shop", "raid_shop" })
+				end
+				if State.AutoBuyGamblerShop then
+					fireNamedRemote({ "buy_gambler_shop", "gambler_shop" })
+				end
+				if State.AutoBuySummerShop then
+					fireNamedRemote({ "buy_summer_shop", "summer_shop" })
+				end
+				if State.SellSkyPortalsTier and State.SellSkyPortalsTier ~= "None" then
+					fireNamedRemote({ "sell_portals", "sell_sky_portals" }, State.SellSkyPortalsTier)
+				end
+				if State.AutoPickCards and not State.NeverTakeCards then
+					fireNamedRemote({ "pick_card", "select_card", "roguelite_card" }, State.CardPriority1, State.CardPriority2)
+				end
+				if State.AutoOpenClearRewards then
+					fireNamedRemote({ "claim_clear_rewards", "open_clear_rewards", "clear_rewards" })
+				end
+				if State.AutoTraitReroll then
+					fireNamedRemote({ "reroll_trait", "trait_reroll" }, State.TraitTarget)
+				end
+				if State.AutoCharms then
+					fireNamedRemote({ "roll_charm", "charm_roll" }, State.CharmTarget)
+				end
+				if State.AutoSellSkins and not State.SkinNeverSell then
+					fireNamedRemote({ "sell_skins", "sell_skin" }, State.SkinSellRarity, State.SkinKeepCopies, State.SkinAlwaysKeepOne)
+				end
+
+				-- Pick highest-priority enabled Join mode
+				local prioList = {}
+				if State.AutoJoinEventChallenge then table.insert(prioList, { p = State.PrioEvent or 95, mode = "EventChallenge", args = { State.EventMatchmaking, State.HuntSummerWeather } }) end
+				if State.AutoJoinDailyChallenge then table.insert(prioList, { p = State.PrioDailyChallenge or 85, mode = "DailyChallenge", args = { State.ChallengeMatchmaking } }) end
+				if State.AutoJoinContracts then table.insert(prioList, { p = State.PrioContracts or 80, mode = "Contracts", args = { State.ContractMatchmaking } }) end
+				if State.AutoJoinChallenge then table.insert(prioList, { p = State.PrioChallenge or 75, mode = "Challenge", args = { State.ChallengeMatchmaking, State.Only9Drops, State.SkipChallengeModifiers } }) end
+				if State.AutoJoinDungeon then table.insert(prioList, { p = State.PrioDungeon or 70, mode = "Dungeon", args = { State.DungeonMatchmaking, State.DungeonRoomPriority, State.DungeonRoomTeam } }) end
+				if State.AutoArtifactRaid then table.insert(prioList, { p = State.PrioRaids or 65, mode = "ArtifactRaid", args = { State.ArtifactMatchmaking } }) end
+				if State.AutoInfinityCastle then table.insert(prioList, { p = State.PrioInfinityCastle or 60, mode = "InfinityCastle", args = { State.CastleMatchmaking, State.CastleNextFloor, State.CastleDifficulty } }) end
+				if State.AutoSwordsmith then table.insert(prioList, { p = State.PrioSwordsmith or 55, mode = "Swordsmith", args = { State.AutoMistyTower, State.AutoDefenses, State.AutoForge } }) end
+				if State.AutoPortals then table.insert(prioList, { p = State.PrioPortals or 50, mode = "Portals", args = { State.PortalTier } }) end
+				if State.AutoJoinStory then table.insert(prioList, { p = State.PrioStoryInfinite or 40, mode = "Story", args = { State.StoryWorld, State.StoryAct, State.StoryDifficulty, State.StoryMatchmaking, State.LegendStageMode } }) end
+
+				table.sort(prioList, function(a, b) return (a.p or 0) > (b.p or 0) end)
+				if #prioList > 0 then
+					local top = prioList[1]
+					fireNamedRemote({ "create_match", "join_match", "start_match", "queue_mode" }, top.mode, unpack(top.args))
+				end
+			end
+		end
+	end
+end)
+
+LocalPlayer.Idled:Connect(function()
+	if State.AntiAFK and not State.PauseAll then
+		pcall(function()
+			VirtualUser:CaptureController()
+			VirtualUser:ClickButton2(Vector2.new())
+		end)
+	end
+end)
