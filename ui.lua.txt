@@ -1,200 +1,208 @@
--- BigFoot v1.3.5 Full Feature Custom UI (ui.lua - v2)
--- Compatible with Delta / Roblox Luau executors
+-- BigFoot Exact Visual Replica UI (http://www.youtube.com/watch?v=PoOxOyva2wY)
+-- Matches the exact layout, sub-tabs, card groupings, rounded pills, orange accents,
+-- and controls seen across the video while keeping screen/map colors untouched on load.
 
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
-local VirtualUser = game:GetService("VirtualUser")
-local Lighting = game:GetService("Lighting")
-local Workspace = game:GetService("Workspace")
+local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
+local UserInputService = game:GetService("UserInputService")
 
 local LocalPlayer = Players.LocalPlayer
 
 local function getGuiParent()
-	local target = nil
-	pcall(function()
-		target = game:GetService("CoreGui")
+	local ok, coreGui = pcall(function()
+		return game:GetService("CoreGui")
 	end)
-	if not target then
-		target = LocalPlayer:WaitForChild("PlayerGui")
+	if ok and coreGui then
+		return coreGui
 	end
-	return target
+	return LocalPlayer:WaitForChild("PlayerGui")
 end
 
 local guiParent = getGuiParent()
-if guiParent:FindFirstChild("BigFoot_UI_Hub") then
-	guiParent:FindFirstChild("BigFoot_UI_Hub"):Destroy()
+if guiParent:FindFirstChild("BigFoot_Exact_Replica") then
+	guiParent:FindFirstChild("BigFoot_Exact_Replica"):Destroy()
 end
 
-getgenv().BigFootUI = getgenv().BigFootUI or {}
-local Hub = getgenv().BigFootUI
+getgenv().BigFootHub = getgenv().BigFootHub or {}
+local Hub = getgenv().BigFootHub
+
+Hub.Hooks = Hub.Hooks or {
+	OnToggleChanged = function(key, enabled, state) end,
+	OnSliderChanged = function(key, value, state) end,
+	OnDropdownChanged = function(key, value, state) end,
+	OnButtonClicked = function(actionId, state) end,
+	OnConfigAction = function(actionName, configName, state) end,
+}
 
 Hub.State = Hub.State or {
 	-- Home
-	Watermark = true,
+	ShowWatermark = true,
 	AutoLoadLastConfig = false,
-	LiveStatsRefresh = true,
 
 	-- Macro
-	MacroName = "misty_village_run",
-	MacroMap = "Misty Village",
+	MacroName = "summer_hunt",
+	MacroMap = "Summer Hunt",
 	MacroSpeed = 1,
 	MacroPlaying = false,
 	MacroRecording = false,
 	MacroLoop = true,
-	MacroSmartPlace = true,
 	MacroSellFarmOnWave = 0,
 
 	-- Auto Play (All Modes & Event)
 	AutoPlay = false,
-	PathPosition = 15,
-	PlacementSpacing = 4,
-	CoverAllLanes = true,
-	PlaceNearBuffs = true,
-	WeatherAware = false,
-	ShowPlacementGrid = false,
-	ShowMapPaths = false,
+	PathPosition = 30,
+	PlacementSpacing = 1,
 	FarmUnitsFirst = true,
 	AutoUpgrade = true,
 	UpgradeWhileSaving = false,
 	GriffinFarm = false,
-	WalkLikePlayer = false,
-	Slot1MaxPlace = 3,
-	Slot1MaxUpgrade = 5,
-	Slot2MaxPlace = 3,
-	Slot2MaxUpgrade = 5,
-	Slot3MaxPlace = 3,
-	Slot3MaxUpgrade = 5,
-	Slot4MaxPlace = 3,
-	Slot4MaxUpgrade = 5,
+	WeatherAware = false,
+	ShowPlacementGrid = false,
+	Slot1MaxPlace = 10,
+	Slot2MaxPlace = 10,
+	Slot3MaxPlace = 10,
+	Slot4MaxPlace = 10,
+	Slot1MaxUpgrade = 15,
+	Slot2MaxUpgrade = 15,
+	Slot3MaxUpgrade = 15,
+	Slot4MaxUpgrade = 15,
 
-	-- Join: Story & Challenges
+	-- Join (Story / Challenges, Castle / Events, Dungeon)
 	AutoJoinStory = false,
-	StoryWorld = "Misty Village",
+	StoryWorld = "Planet Greenie",
 	StoryAct = "Act 1",
-	StoryDifficulty = "Normal",
+	StoryDifficulty = "Hard",
 	StoryMatchmaking = true,
 	AutoJoinChallenge = false,
 	AutoJoinDailyChallenge = false,
 	ChallengeMatchmaking = true,
+	Only9Drops = false,
 	SkipChallengeModifiers = false,
 
-	-- Join: Party
-	PartyHostMode = false,
-	AutoInviteParty = false,
-	PartyWhitelist = "",
-	PartyWaitSeconds = 15,
-	LeavePartyIfMissing = false,
-
-	-- Join: Castle, Events & Raids
-	AutoEventMode = false,
-	EventDifficulty = "Normal",
 	AutoInfinityCastle = false,
-	InfinityCastleFloor = 1,
-	AutoRaids = false,
-	RaidAct = "Act 1",
-	RaidMatchmaking = true,
-	AutoArtifactRaid = false,
+	CastleMatchmaking = true,
+	CastleNextFloor = 1,
+	CastleExactFloor = 1,
+	CastleDifficulty = "Normal",
 
-	-- Join: Dungeon
-	AutoDungeon = false,
+	AutoPickCards = false,
+	AutoOpenClearRewards = false,
+	CardPriority1 = "None",
+	CardPriority2 = "None",
+
+	AutoJoinEventChallenge = true,
+	EventMatchmaking = true,
+	HuntSummerWeather = true,
+	HuntBingoMaps = false,
+	HuntSummerBanishes = false,
+
+	AutoArtifactRaid = false,
+	ArtifactMatchmaking = false,
+	ArtifactClaimRewards = false,
+
+	AutoJoinContracts = false,
+	ContractMatchmaking = false,
+	ContractClaimRewards = false,
+
+	AutoJoinDungeon = false,
 	DungeonMatchmaking = true,
-	DungeonChestMode = "Only At Room 20",
 	AutoBuyDungeonShop = true,
 	AutoPickDungeonCurse = true,
-	DungeonLookAhead = 2,
-	DungeonRoomPriority = 80,
-	DungeonShopPriority = 60,
-
-	-- Join: Swordsmith & Misty Tower
-	AutoSwordsmith = false,
-	SwordsmithMatchmaking = true,
-	SwordsmithBloodMoon = false,
-	AutoMistyTower = false,
-	MistyTowerRestAfterLoss = true,
-	AutoSwordsmithDefenses = true,
-	AutoSwordsmithForge = false,
-
-	-- Join: Teams
-	AutoEquipTeam = false,
-	StoryTeam = "Team 1",
-	EventTeam = "Team 1",
-	DungeonTeam = "Team 1",
-	ChallengeTeam = "Team 1",
-	RaidTeam = "Team 1",
 
 	-- Priority
 	PrioEvent = 95,
-	PrioChallenge = 85,
-	PrioDailyChallenge = 80,
-	PrioDungeon = 78,
-	PrioSwordsmith = 76,
-	PrioRaids = 70,
-	PrioCastle = 65,
-	PrioContracts = 60,
+	PrioDailyChallenge = 85,
+	PrioContracts = 80,
+	PrioChallenge = 75,
+	PrioDungeon = 70,
+	PrioRaids = 65,
+	PrioInfinityCastle = 60,
 
-	-- Game: Match & Wave Controls
-	AutoStart = true,
+	-- Game
 	AutoVoteStart = true,
 	AutoSkipWave = false,
+	SellFarmOnWave = 25,
+	SellAllUnitsInfinity = 50,
+	LobbyOnInfiniteWave = 50,
+	LeaveWhenPlayersBelow = 2,
+	Modes = "Event Challenge",
+	BuffUptime = 100,
+
 	AutoNext = false,
-	AutoRetry = true,
-	AutoLeaveOnLoss = false,
-	VoteToLose = false,
-	SellFarmsAtWave = 0,
-	SellAllUnitsAtWave = 0,
-	AutoUseAbilities = true,
+	AutoRetry = false,
+	AutoLeave = true,
+	AutoSpells = true,
+	SpellAction = "Use",
 
 	-- Lobby
-	AutoClaimRewards = true,
-	AutoClaimBattlepass = true,
 	AutoClaimQuests = true,
+	AutoClaimMilestones = true,
+	AutoBuyGoldShop = false,
+	AutoBuyRaidShop = false,
+	AutoBuySummerShop = false,
+	AutoBuyMerchant = false,
+	MerchantItem = "Star Remnant",
+	LobbyOnRestock = false,
 	AutoSummon = false,
 	SummonBanner = "Special",
-	AutoTraitReroll = false,
-	TargetTrait = "Unique",
-	AutoBuyMerchant = false,
+	SummonMode = "10x",
+	StopAt = "Mythic",
 
 	-- Webhook
 	WebhookEnabled = false,
 	WebhookOnMatchEnd = true,
-	WebhookOnDrop = false,
+	WebhookOnItemDrop = true,
+	PingOnRareDrop = false,
 	WebhookUrl = "",
 	DiscordUserId = "",
-	PingOnRareDrop = false,
-	PingOnLoss = false,
 
-	-- Misc: Session & Performance
-	AutoExecute = true,
-	AutoReconnect = true,
+	-- Misc (Screen/map visual overrides stay false on load)
 	AntiAFK = true,
-	AutoRedeemCodes = false,
+	AutoExecute = false,
+	AutoReconnect = true,
 	UltraFPSBoost = false,
-	BlackScreen = false,
 	DeleteMap = false,
 	DeleteEnemies = false,
-	DisableEffects = true,
+	BlackScreen = false,
 
-	-- Settings: Config & Theme
-	ConfigName = "default",
-	AutoLoadConfig = false,
-	ThemePreset = "Midnight",
+	-- Settings (Config + Autoload-mode + Theme)
+	ConfigName = "erika",
+	ConfigCodeInput = "",
+	SetAutoload = false,
+	AutoloadMode = false,
+	AutoloadSavedConfig = false,
+	ThemePreset = "BigFoot",
 	WindowGlow = true,
 	ElementGlow = true,
-	CardOpacity = 0.85,
-	AccentHex = "#6C63FF",
-	SavedConfigs = {},
+	CardOpacity = 100,
+	WindowOpacity = 100,
+	AccentGradient = false,
+	GradientAngle = 45,
+	BackgroundPreset = "Default",
+	ElementPreset = "Default",
+
+	SavedConfigs = {
+		["erika"] = "{}",
+		["main"] = "{}",
+	},
 }
 
 local State = Hub.State
-local CONFIG_DIR = "BigFoot_UI_Configs"
+State.UltraFPSBoost = false
+State.DeleteMap = false
+State.DeleteEnemies = false
+State.BlackScreen = false
 
-local function trimStr(s)
+local CONFIG_DIR = "BigFoot_Configs"
+
+local function trim(s)
 	if type(s) ~= "string" then return "" end
 	return s:gsub("^%s+", ""):gsub("%s+$", "")
 end
 
-local function ensureConfigDir()
+local function ensureDir()
 	if makefolder and isfolder then
 		pcall(function()
 			if not isfolder(CONFIG_DIR) then
@@ -204,40 +212,47 @@ local function ensureConfigDir()
 	end
 end
 
+local function getCfgFile(name)
+	local clean = trim(name)
+	if clean == "" then clean = "erika" end
+	return CONFIG_DIR .. "/" .. clean .. ".json", clean
+end
+
 local function saveConfig(name)
-	local clean = trimStr(name)
-	if clean == "" then clean = "default" end
+	local path, clean = getCfgFile(name)
 	State.ConfigName = clean
 
-	local snapshot = {}
+	local snap = {}
 	for k, v in pairs(State) do
 		if k ~= "SavedConfigs" then
-			snapshot[k] = v
+			snap[k] = v
 		end
 	end
 
-	local encoded = HttpService:JSONEncode(snapshot)
+	local encoded = HttpService:JSONEncode(snap)
 	State.SavedConfigs[clean] = encoded
 
 	if writefile then
-		ensureConfigDir()
+		ensureDir()
 		pcall(function()
-			writefile(CONFIG_DIR .. "/" .. clean .. ".json", encoded)
+			writefile(path, encoded)
 		end)
 	end
+
+	pcall(function()
+		Hub.Hooks.OnConfigAction("Save", clean, State)
+	end)
 	return true, clean
 end
 
 local function loadConfig(name)
-	local clean = trimStr(name)
-	if clean == "" then clean = State.ConfigName or "default" end
+	local path, clean = getCfgFile(name)
 	local raw = nil
 
 	if isfile and readfile then
-		local filePath = CONFIG_DIR .. "/" .. clean .. ".json"
 		pcall(function()
-			if isfile(filePath) then
-				raw = readfile(filePath)
+			if isfile(path) then
+				raw = readfile(path)
 			end
 		end)
 	end
@@ -252,11 +267,14 @@ local function loadConfig(name)
 		end)
 		if ok and type(decoded) == "table" then
 			for k, v in pairs(decoded) do
-				if k ~= "SavedConfigs" then
+				if k ~= "SavedConfigs" and k ~= "UltraFPSBoost" and k ~= "DeleteMap" and k ~= "DeleteEnemies" and k ~= "BlackScreen" then
 					State[k] = v
 				end
 			end
 			State.ConfigName = clean
+			pcall(function()
+				Hub.Hooks.OnConfigAction("Load", clean, State)
+			end)
 			return true, clean
 		end
 	end
@@ -265,126 +283,82 @@ local function loadConfig(name)
 end
 
 local function deleteConfig(name)
-	local clean = trimStr(name)
-	if clean == "" then return false, "" end
+	local path, clean = getCfgFile(name)
 	State.SavedConfigs[clean] = nil
-	if delfile and isfile then
-		local filePath = CONFIG_DIR .. "/" .. clean .. ".json"
+
+	if isfile and delfile then
 		pcall(function()
-			if isfile(filePath) then
-				delfile(filePath)
+			if isfile(path) then
+				delfile(path)
 			end
 		end)
 	end
+
+	pcall(function()
+		Hub.Hooks.OnConfigAction("Delete", clean, State)
+	end)
 	return true, clean
 end
 
--- Anti-AFK Listener
-if not Hub.AntiAFKConnected then
-	Hub.AntiAFKConnected = true
-	LocalPlayer.Idled:Connect(function()
-		if State.AntiAFK then
-			pcall(function()
-				VirtualUser:CaptureController()
-				VirtualUser:ClickButton2(Vector2.new())
-			end)
-		end
-	end)
-end
-
--- Performance & Visual Helpers
-local function applyPerformanceBoost(enabled)
-	if not enabled then return end
-	pcall(function()
-		Lighting.GlobalShadows = false
-		Lighting.FogEnd = 1e6
-		for _, v in ipairs(Workspace:GetDescendants()) do
-			if v:IsA("ParticleEmitter") or v:IsA("Trail") or v:IsA("Beam") or v:IsA("Fire") or v:IsA("Smoke") then
-				v.Enabled = false
-			elseif v:IsA("BasePart") then
-				v.Material = Enum.Material.SmoothPlastic
-				v.Reflectance = 0
-			end
-		end
-	end)
-end
-
-local function applyDeleteMap(enabled)
-	if not enabled then return end
-	pcall(function()
-		for _, obj in ipairs(Workspace:GetChildren()) do
-			if obj:IsA("Model") and obj.Name:lower():find("map") then
-				obj:Destroy()
-			end
-		end
-	end)
-end
-
-local function applyDeleteEnemies(enabled)
-	if not enabled then return end
-	pcall(function()
-		for _, obj in ipairs(Workspace:GetDescendants()) do
-			if obj:IsA("Model") and (obj.Name:lower():find("enemy") or obj.Name:lower():find("mob")) then
-				obj:Destroy()
-			end
-		end
-	end)
-end
-
--- Palette & Themes
-local Themes = {
+-- Exact Palette sampled from BigFoot UI in video
+local Presets = {
+	BigFoot = {
+		Bg = Color3.fromRGB(22, 20, 19),
+		Sidebar = Color3.fromRGB(25, 23, 22),
+		Card = Color3.fromRGB(29, 27, 25),
+		Control = Color3.fromRGB(36, 33, 31),
+		DropBg = Color3.fromRGB(24, 22, 21),
+		Accent = Color3.fromRGB(236, 148, 63),
+		AccentSoft = Color3.fromRGB(64, 43, 24),
+		Border = Color3.fromRGB(48, 44, 41),
+		Text = Color3.fromRGB(242, 240, 238),
+		Sub = Color3.fromRGB(164, 159, 154),
+		Off = Color3.fromRGB(62, 58, 55),
+	},
 	Midnight = {
-		Bg = Color3.fromRGB(16, 16, 24),
-		Panel = Color3.fromRGB(22, 22, 33),
-		Card = Color3.fromRGB(29, 29, 43),
-		Accent = Color3.fromRGB(108, 99, 255),
-		AccentSoft = Color3.fromRGB(52, 48, 105),
-		Border = Color3.fromRGB(48, 48, 70),
+		Bg = Color3.fromRGB(16, 18, 24),
+		Sidebar = Color3.fromRGB(20, 23, 30),
+		Card = Color3.fromRGB(24, 27, 35),
+		Control = Color3.fromRGB(31, 35, 45),
+		DropBg = Color3.fromRGB(19, 22, 29),
+		Accent = Color3.fromRGB(236, 148, 63),
+		AccentSoft = Color3.fromRGB(62, 44, 26),
+		Border = Color3.fromRGB(43, 48, 62),
+		Text = Color3.fromRGB(238, 241, 246),
+		Sub = Color3.fromRGB(148, 155, 168),
+		Off = Color3.fromRGB(54, 60, 74),
 	},
-	Crimson = {
-		Bg = Color3.fromRGB(22, 14, 18),
-		Panel = Color3.fromRGB(30, 19, 24),
-		Card = Color3.fromRGB(40, 25, 32),
-		Accent = Color3.fromRGB(235, 68, 95),
-		AccentSoft = Color3.fromRGB(105, 32, 46),
-		Border = Color3.fromRGB(78, 42, 52),
-	},
-	Emerald = {
-		Bg = Color3.fromRGB(14, 21, 19),
-		Panel = Color3.fromRGB(19, 29, 26),
-		Card = Color3.fromRGB(25, 39, 35),
-		Accent = Color3.fromRGB(46, 196, 132),
-		AccentSoft = Color3.fromRGB(24, 88, 62),
-		Border = Color3.fromRGB(42, 74, 62),
+	Amber = {
+		Bg = Color3.fromRGB(22, 18, 15),
+		Sidebar = Color3.fromRGB(27, 22, 18),
+		Card = Color3.fromRGB(31, 25, 20),
+		Control = Color3.fromRGB(39, 32, 26),
+		DropBg = Color3.fromRGB(25, 20, 16),
+		Accent = Color3.fromRGB(245, 145, 52),
+		AccentSoft = Color3.fromRGB(68, 44, 23),
+		Border = Color3.fromRGB(54, 43, 35),
+		Text = Color3.fromRGB(246, 240, 234),
+		Sub = Color3.fromRGB(168, 156, 145),
+		Off = Color3.fromRGB(66, 55, 45),
 	},
 }
 
-local activeTheme = Themes[State.ThemePreset] or Themes.Midnight
+local Pal = {}
+for k, v in pairs(Presets.BigFoot) do
+	Pal[k] = v
+end
 
-local Pal = {
-	Bg = activeTheme.Bg,
-	Panel = activeTheme.Panel,
-	Card = activeTheme.Card,
-	Accent = activeTheme.Accent,
-	AccentSoft = activeTheme.AccentSoft,
-	Border = activeTheme.Border,
-	Text = Color3.fromRGB(242, 242, 250),
-	Sub = Color3.fromRGB(158, 158, 180),
-	On = Color3.fromRGB(46, 160, 108),
-	Off = Color3.fromRGB(54, 54, 72),
-}
-
-local function addCorner(inst, radius)
+local function round(inst, r)
 	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius or 6)
+	c.CornerRadius = UDim.new(0, r or 6)
 	c.Parent = inst
 	return c
 end
 
-local function addStroke(inst, color, thickness)
+local function stroke(inst, col, th)
 	local s = Instance.new("UIStroke")
-	s.Color = color or Pal.Border
-	s.Thickness = thickness or 1
+	s.Color = col or Pal.Border
+	s.Thickness = th or 1
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = inst
 	return s
@@ -392,396 +366,870 @@ end
 
 -- Root ScreenGui
 local screenGui = Instance.new("ScreenGui")
-screenGui.Name = "BigFoot_UI_Hub"
+screenGui.Name = "BigFoot_Exact_Replica"
 screenGui.ResetOnSpawn = false
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.DisplayOrder = 999
 screenGui.Parent = guiParent
 
--- Black Screen Overlay (for Misc -> Black Screen Saver)
-local blackScreenOverlay = Instance.new("Frame")
-blackScreenOverlay.Name = "BlackScreenOverlay"
-blackScreenOverlay.Size = UDim2.fromScale(1, 1)
-blackScreenOverlay.Position = UDim2.fromScale(0, 0)
-blackScreenOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-blackScreenOverlay.BorderSizePixel = 0
-blackScreenOverlay.ZIndex = 900
-blackScreenOverlay.Visible = State.BlackScreen == true
-blackScreenOverlay.Parent = screenGui
+-- Black Screen Overlay (off by default)
+local blackOverlay = Instance.new("Frame")
+blackOverlay.Name = "BlackScreenOverlay"
+blackOverlay.Size = UDim2.fromScale(1, 1)
+blackOverlay.Position = UDim2.fromScale(0, 0)
+blackOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+blackOverlay.BorderSizePixel = 0
+blackOverlay.ZIndex = 900
+blackOverlay.Visible = false
+blackOverlay.Parent = screenGui
 
-local blackScreenExitBtn = Instance.new("TextButton")
-blackScreenExitBtn.Size = UDim2.fromOffset(140, 32)
-blackScreenExitBtn.Position = UDim2.new(0.5, -70, 0.5, -16)
-blackScreenExitBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 40)
-blackScreenExitBtn.TextColor3 = Pal.Text
-blackScreenExitBtn.Font = Enum.Font.GothamBold
-blackScreenExitBtn.TextSize = 11
-blackScreenExitBtn.Text = "Disable Black Screen"
-blackScreenExitBtn.ZIndex = 905
-blackScreenExitBtn.Parent = blackScreenOverlay
-addCorner(blackScreenExitBtn, 6)
+local blackExitBtn = Instance.new("TextButton")
+blackExitBtn.Size = UDim2.fromOffset(156, 32)
+blackExitBtn.Position = UDim2.new(0.5, -78, 0.5, -16)
+blackExitBtn.BackgroundColor3 = Color3.fromRGB(32, 31, 31)
+blackExitBtn.TextColor3 = Pal.Text
+blackExitBtn.Font = Enum.Font.GothamBold
+blackExitBtn.TextSize = 11
+blackExitBtn.Text = "Disable Black Screen"
+blackExitBtn.ZIndex = 905
+blackExitBtn.Parent = blackOverlay
+round(blackExitBtn, 6)
 
--- Quick Toggle Button
-local quickToggle = Instance.new("TextButton")
-quickToggle.Name = "QuickToggle"
-quickToggle.Size = UDim2.fromOffset(116, 28)
-quickToggle.Position = UDim2.fromOffset(14, 52)
-quickToggle.BackgroundColor3 = Pal.Panel
-quickToggle.TextColor3 = Pal.Text
-quickToggle.Font = Enum.Font.GothamBold
-quickToggle.TextSize = 11
-quickToggle.Text = "BigFoot UI"
-quickToggle.ZIndex = 950
-quickToggle.Parent = screenGui
-addCorner(quickToggle, 6)
-addStroke(quickToggle, Pal.Accent, 1)
+-- Top HUD Pill ("BigFoot | Anime Adventures   61 fps   99 ms")
+local topHud = Instance.new("Frame")
+topHud.Name = "BigFootTopHud"
+topHud.Size = UDim2.fromOffset(252, 22)
+topHud.Position = UDim2.new(0.5, -126, 0, 5)
+topHud.BackgroundColor3 = Color3.fromRGB(23, 21, 20)
+topHud.BorderSizePixel = 0
+topHud.ZIndex = 950
+topHud.Parent = screenGui
+round(topHud, 11)
+local topHudStroke = stroke(topHud, Pal.Border, 1)
 
--- Main Window
+local topHudText = Instance.new("TextLabel")
+topHudText.Size = UDim2.new(1, -12, 1, 0)
+topHudText.Position = UDim2.fromOffset(6, 0)
+topHudText.BackgroundTransparency = 1
+topHudText.TextColor3 = Pal.Text
+topHudText.Font = Enum.Font.GothamMedium
+topHudText.TextSize = 10
+topHudText.Text = "BigFoot | Anime Adventures   61 fps   99 ms"
+topHudText.ZIndex = 951
+topHudText.Parent = topHud
+
+-- Floating BigFoot Button on Left (0:20)
+local floatBtn = Instance.new("TextButton")
+floatBtn.Name = "FloatToggle"
+floatBtn.Size = UDim2.fromOffset(78, 25)
+floatBtn.Position = UDim2.fromOffset(10, 148)
+floatBtn.BackgroundColor3 = Pal.Sidebar
+floatBtn.TextColor3 = Pal.Text
+floatBtn.Font = Enum.Font.GothamBold
+floatBtn.TextSize = 11
+floatBtn.Text = "BigFoot"
+floatBtn.ZIndex = 960
+floatBtn.Parent = screenGui
+round(floatBtn, 6)
+local floatStroke = stroke(floatBtn, Pal.Border, 1)
+
+-- Main Window (Compact proportions matching video)
 local mainWin = Instance.new("Frame")
 mainWin.Name = "MainWindow"
-mainWin.Size = UDim2.fromOffset(540, 330)
-mainWin.Position = UDim2.fromOffset(74, 62)
+mainWin.Size = UDim2.fromOffset(636, 356)
+mainWin.Position = UDim2.fromOffset(122, 42)
 mainWin.BackgroundColor3 = Pal.Bg
 mainWin.BorderSizePixel = 0
 mainWin.Active = true
 mainWin.Draggable = true
 mainWin.ZIndex = 920
 mainWin.Parent = screenGui
-addCorner(mainWin, 10)
-addStroke(mainWin, Pal.Border, 1)
+round(mainWin, 8)
+local winStroke = stroke(mainWin, Pal.Border, 1)
+local winGrad = Instance.new("UIGradient")
+winGrad.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(224, 214, 204))
+winGrad.Rotation = State.GradientAngle
+winGrad.Enabled = State.AccentGradient
+winGrad.Parent = mainWin
 
-quickToggle.MouseButton1Click:Connect(function()
+floatBtn.MouseButton1Click:Connect(function()
 	mainWin.Visible = not mainWin.Visible
 end)
 
--- Header
-local header = Instance.new("Frame")
-header.Name = "Header"
-header.Size = UDim2.new(1, 0, 0, 34)
-header.BackgroundColor3 = Pal.Panel
-header.BorderSizePixel = 0
-header.ZIndex = 921
-header.Parent = mainWin
-addCorner(header, 10)
+-- Left Sidebar
+local sidebarPanel = Instance.new("Frame")
+sidebarPanel.Size = UDim2.new(0, 134, 1, 0)
+sidebarPanel.BackgroundColor3 = Pal.Sidebar
+sidebarPanel.BorderSizePixel = 0
+sidebarPanel.ZIndex = 921
+sidebarPanel.Parent = mainWin
+round(sidebarPanel, 8)
 
-local titleLbl = Instance.new("TextLabel")
-titleLbl.Size = UDim2.new(1, -100, 1, 0)
-titleLbl.Position = UDim2.fromOffset(12, 0)
-titleLbl.BackgroundTransparency = 1
-titleLbl.TextColor3 = Pal.Text
-titleLbl.Font = Enum.Font.GothamBold
-titleLbl.TextSize = 13
-titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-titleLbl.Text = "BIGFOOT v1.3.5  |  Anime Adventures"
-titleLbl.ZIndex = 922
-titleLbl.Parent = header
+local brandLbl = Instance.new("TextLabel")
+brandLbl.Size = UDim2.new(1, -16, 0, 32)
+brandLbl.Position = UDim2.fromOffset(12, 2)
+brandLbl.BackgroundTransparency = 1
+brandLbl.TextColor3 = Pal.Text
+brandLbl.Font = Enum.Font.GothamBold
+brandLbl.TextSize = 12
+brandLbl.TextXAlignment = Enum.TextXAlignment.Left
+brandLbl.Text = "BigFoot"
+brandLbl.ZIndex = 922
+brandLbl.Parent = sidebarPanel
 
-local hideBtn = Instance.new("TextButton")
-hideBtn.Size = UDim2.fromOffset(24, 22)
-hideBtn.Position = UDim2.new(1, -32, 0.5, -11)
-hideBtn.BackgroundColor3 = Pal.Card
-hideBtn.TextColor3 = Pal.Text
-hideBtn.Font = Enum.Font.GothamBold
-hideBtn.TextSize = 12
-hideBtn.Text = "-"
-hideBtn.ZIndex = 922
-hideBtn.Parent = header
-addCorner(hideBtn, 5)
+local sideScroller = Instance.new("ScrollingFrame")
+sideScroller.Size = UDim2.new(1, -12, 1, -74)
+sideScroller.Position = UDim2.fromOffset(6, 36)
+sideScroller.BackgroundTransparency = 1
+sideScroller.BorderSizePixel = 0
+sideScroller.ScrollBarThickness = 0
+sideScroller.CanvasSize = UDim2.new(0, 0, 0, 320)
+sideScroller.ZIndex = 922
+sideScroller.Parent = sidebarPanel
 
-hideBtn.MouseButton1Click:Connect(function()
+local sideList = Instance.new("UIListLayout")
+sideList.Padding = UDim.new(0, 2)
+sideList.SortOrder = Enum.SortOrder.LayoutOrder
+sideList.Parent = sideScroller
+
+local sideFooter = Instance.new("Frame")
+sideFooter.Size = UDim2.new(1, -12, 0, 30)
+sideFooter.Position = UDim2.new(0, 6, 1, -36)
+sideFooter.BackgroundColor3 = Pal.Control
+sideFooter.BorderSizePixel = 0
+sideFooter.ZIndex = 922
+sideFooter.Parent = sidebarPanel
+round(sideFooter, 6)
+
+local sideFooterLbl = Instance.new("TextLabel")
+sideFooterLbl.Size = UDim2.new(1, -10, 1, 0)
+sideFooterLbl.Position = UDim2.fromOffset(6, 0)
+sideFooterLbl.BackgroundTransparency = 1
+sideFooterLbl.TextColor3 = Pal.Sub
+sideFooterLbl.Font = Enum.Font.Gotham
+sideFooterLbl.TextSize = 9
+sideFooterLbl.TextXAlignment = Enum.TextXAlignment.Left
+sideFooterLbl.Text = LocalPlayer.Name .. "  •  Free"
+sideFooterLbl.ZIndex = 923
+sideFooterLbl.Parent = sideFooter
+
+-- Right Top Header (Active Tab Title + Search Box + Minimize/Close)
+local topHeader = Instance.new("Frame")
+topHeader.Size = UDim2.new(1, -134, 0, 34)
+topHeader.Position = UDim2.fromOffset(134, 0)
+topHeader.BackgroundTransparency = 1
+topHeader.ZIndex = 921
+topHeader.Parent = mainWin
+
+local headerTitle = Instance.new("TextLabel")
+headerTitle.Size = UDim2.new(0, 120, 1, 0)
+headerTitle.Position = UDim2.fromOffset(12, 0)
+headerTitle.BackgroundTransparency = 1
+headerTitle.TextColor3 = Pal.Text
+headerTitle.Font = Enum.Font.GothamMedium
+headerTitle.TextSize = 11
+headerTitle.TextXAlignment = Enum.TextXAlignment.Left
+headerTitle.Text = "Home"
+headerTitle.ZIndex = 922
+headerTitle.Parent = topHeader
+
+local searchInput = Instance.new("TextBox")
+searchInput.Size = UDim2.new(0, 165, 0, 20)
+searchInput.Position = UDim2.new(1, -218, 0.5, -10)
+searchInput.BackgroundColor3 = Pal.Control
+searchInput.TextColor3 = Pal.Text
+searchInput.PlaceholderText = "Search"
+searchInput.PlaceholderColor3 = Pal.Sub
+searchInput.Text = ""
+searchInput.Font = Enum.Font.Gotham
+searchInput.TextSize = 10
+searchInput.ClearTextOnFocus = false
+searchInput.ZIndex = 922
+searchInput.Parent = topHeader
+round(searchInput, 5)
+local searchStroke = stroke(searchInput, Pal.Border, 1)
+
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.fromOffset(18, 18)
+minBtn.Position = UDim2.new(1, -44, 0.5, -9)
+minBtn.BackgroundColor3 = Pal.Control
+minBtn.TextColor3 = Pal.Sub
+minBtn.Font = Enum.Font.GothamBold
+minBtn.TextSize = 10
+minBtn.Text = "-"
+minBtn.ZIndex = 922
+minBtn.Parent = topHeader
+round(minBtn, 4)
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.fromOffset(18, 18)
+closeBtn.Position = UDim2.new(1, -22, 0.5, -9)
+closeBtn.BackgroundColor3 = Pal.Control
+closeBtn.TextColor3 = Pal.Text
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 10
+closeBtn.Text = "X"
+closeBtn.ZIndex = 922
+closeBtn.Parent = topHeader
+round(closeBtn, 4)
+
+minBtn.MouseButton1Click:Connect(function()
+	mainWin.Visible = false
+end)
+closeBtn.MouseButton1Click:Connect(function()
 	mainWin.Visible = false
 end)
 
--- Sidebar
-local sidebar = Instance.new("ScrollingFrame")
-sidebar.Name = "Sidebar"
-sidebar.Size = UDim2.new(0, 132, 1, -42)
-sidebar.Position = UDim2.fromOffset(8, 38)
-sidebar.BackgroundColor3 = Pal.Panel
-sidebar.BorderSizePixel = 0
-sidebar.ScrollBarThickness = 3
-sidebar.CanvasSize = UDim2.new(0, 0, 0, 420)
-sidebar.ZIndex = 921
-sidebar.Parent = mainWin
-addCorner(sidebar, 8)
-
-local sideLayout = Instance.new("UIListLayout")
-sideLayout.Padding = UDim.new(0, 4)
-sideLayout.SortOrder = Enum.SortOrder.LayoutOrder
-sideLayout.Parent = sidebar
-
-local sidePad = Instance.new("UIPadding")
-sidePad.PaddingTop = UDim.new(0, 6)
-sidePad.PaddingLeft = UDim.new(0, 6)
-sidePad.PaddingRight = UDim.new(0, 6)
-sidePad.Parent = sidebar
-
 -- Content Area
 local contentArea = Instance.new("Frame")
-contentArea.Name = "ContentArea"
-contentArea.Size = UDim2.new(1, -152, 1, -42)
-contentArea.Position = UDim2.fromOffset(146, 38)
-contentArea.BackgroundColor3 = Pal.Panel
-contentArea.BorderSizePixel = 0
+contentArea.Size = UDim2.new(1, -146, 1, -42)
+contentArea.Position = UDim2.fromOffset(140, 36)
+contentArea.BackgroundTransparency = 1
 contentArea.ZIndex = 921
 contentArea.Parent = mainWin
-addCorner(contentArea, 8)
 
 local pages = {}
 local tabButtons = {}
-
-local function createPage(name)
-	local page = Instance.new("ScrollingFrame")
-	page.Name = "Page_" .. name
-	page.Size = UDim2.new(1, -12, 1, -12)
-	page.Position = UDim2.fromOffset(6, 6)
-	page.BackgroundTransparency = 1
-	page.BorderSizePixel = 0
-	page.ScrollBarThickness = 4
-	page.Visible = false
-	page.CanvasSize = UDim2.new(0, 0, 0, 700)
-	page.ZIndex = 922
-	page.Parent = contentArea
-
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 6)
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = page
-
-	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
-		page.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 18)
-	end)
-
-	pages[name] = page
-	return page
-end
-
-local function selectTab(name)
-	for k, p in pairs(pages) do
-		p.Visible = (k == name)
-	end
-	for k, b in pairs(tabButtons) do
-		local active = (k == name)
-		b.BackgroundColor3 = active and Pal.Accent or Pal.Card
-		b.TextColor3 = active and Color3.fromRGB(255, 255, 255) or Pal.Text
-	end
-end
-
--- Component Builders
+local cards = {}
+local refreshCallbacks = {}
+local activeTabName = "Home"
 local orderCounter = 0
+
 local function nextOrder()
-	orderCounter = orderCounter + 1
+	orderCounter += 1
 	return orderCounter
 end
 
-local function addSectionHeader(parent, text)
+local function makeColumnCard(parent, name, posX, widthScale, widthOffset)
+	local card = Instance.new("Frame")
+	card.Name = name .. "_Card"
+	card.Size = UDim2.new(widthScale, widthOffset, 1, 0)
+	card.Position = UDim2.new(posX, posX > 0 and 4 or 0, 0, 0)
+	card.BackgroundColor3 = Pal.Card
+	card.BorderSizePixel = 0
+	card.ZIndex = 922
+	card.Parent = parent
+	round(card, 6)
+	local cStroke = stroke(card, Pal.Border, 1)
+	table.insert(cards, { Frame = card, Stroke = cStroke })
+
+	local scroller = Instance.new("ScrollingFrame")
+	scroller.Name = name
+	scroller.Size = UDim2.new(1, -12, 1, -10)
+	scroller.Position = UDim2.fromOffset(6, 5)
+	scroller.BackgroundTransparency = 1
+	scroller.BorderSizePixel = 0
+	scroller.ScrollBarThickness = 2
+	scroller.CanvasSize = UDim2.new(0, 0, 0, 340)
+	scroller.ZIndex = 923
+	scroller.Parent = card
+
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 5)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = scroller
+
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		scroller.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 14)
+	end)
+
+	return scroller
+end
+
+local function createPage(name, subTabNames)
+	local container = Instance.new("Frame")
+	container.Name = "Page_" .. name
+	container.Size = UDim2.fromScale(1, 1)
+	container.BackgroundTransparency = 1
+	container.Visible = false
+	container.ZIndex = 922
+	container.Parent = contentArea
+
+	local hasSub = subTabNames and #subTabNames > 0
+	local subBarH = hasSub and 20 or 0
+	local subViews = {}
+	local subButtons = {}
+	local activeSubName = hasSub and subTabNames[1] or "Default"
+
+	local colsHost = Instance.new("Frame")
+	colsHost.Size = UDim2.new(1, 0, 1, hasSub and -(subBarH + 4) or 0)
+	colsHost.Position = UDim2.fromOffset(0, hasSub and (subBarH + 4) or 0)
+	colsHost.BackgroundTransparency = 1
+	colsHost.ZIndex = 922
+	colsHost.Parent = container
+
+	local function refreshSubStyles()
+		for k, b in pairs(subButtons) do
+			local active = (k == activeSubName)
+			b.BackgroundColor3 = active and Pal.AccentSoft or Pal.Control
+			b.TextColor3 = active and Pal.Accent or Pal.Sub
+		end
+	end
+
+	local function selectSub(subName)
+		activeSubName = subName
+		for k, v in pairs(subViews) do
+			v.Root.Visible = (k == subName)
+		end
+		refreshSubStyles()
+	end
+
+	if hasSub then
+		local subBar = Instance.new("Frame")
+		subBar.Size = UDim2.new(1, 0, 0, subBarH)
+		subBar.BackgroundTransparency = 1
+		subBar.ZIndex = 922
+		subBar.Parent = container
+
+		local subLayout = Instance.new("UIListLayout")
+		subLayout.FillDirection = Enum.FillDirection.Horizontal
+		subLayout.Padding = UDim.new(0, 4)
+		subLayout.SortOrder = Enum.SortOrder.LayoutOrder
+		subLayout.Parent = subBar
+
+		for i, subName in ipairs(subTabNames) do
+			local holder = Instance.new("Frame")
+			holder.Size = UDim2.fromScale(1, 1)
+			holder.BackgroundTransparency = 1
+			holder.Visible = (i == 1)
+			holder.ZIndex = 922
+			holder.Parent = colsHost
+
+			local L = makeColumnCard(holder, subName .. "_L", 0, 0.5, -4)
+			local R = makeColumnCard(holder, subName .. "_R", 0.5, 0.5, -4)
+			subViews[subName] = { Root = holder, Left = L, Right = R }
+
+			local sb = Instance.new("TextButton")
+			sb.LayoutOrder = i
+			sb.Size = UDim2.new(0, 112, 1, 0)
+			sb.BackgroundColor3 = (i == 1) and Pal.AccentSoft or Pal.Control
+			sb.TextColor3 = (i == 1) and Pal.Accent or Pal.Sub
+			sb.Font = Enum.Font.GothamMedium
+			sb.TextSize = 10
+			sb.Text = subName
+			sb.ZIndex = 923
+			sb.Parent = subBar
+			round(sb, 5)
+
+			sb.MouseButton1Click:Connect(function()
+				selectSub(subName)
+			end)
+			subButtons[subName] = sb
+		end
+	else
+		local L = makeColumnCard(colsHost, "Left", 0, 0.5, -4)
+		local R = makeColumnCard(colsHost, "Right", 0.5, 0.5, -4)
+		subViews["Default"] = { Root = colsHost, Left = L, Right = R }
+	end
+
+	pages[name] = {
+		Root = container,
+		Views = subViews,
+		SelectSub = selectSub,
+		RefreshStyles = refreshSubStyles,
+	}
+	return pages[name]
+end
+
+local function refreshTabStyles()
+	for k, b in pairs(tabButtons) do
+		local active = (k == activeTabName)
+		b.BackgroundColor3 = active and Pal.AccentSoft or Pal.Sidebar
+		b.BackgroundTransparency = active and 0 or 1
+		b.TextColor3 = active and Pal.Accent or Pal.Sub
+	end
+	for _, p in pairs(pages) do
+		if p.RefreshStyles then
+			p.RefreshStyles()
+		end
+	end
+end
+
+local function selectTab(name)
+	activeTabName = name
+	headerTitle.Text = name
+	for k, p in pairs(pages) do
+		p.Root.Visible = (k == name)
+	end
+	refreshTabStyles()
+end
+
+local function applyThemeVisuals()
+	local preset = Presets[State.ThemePreset] or Presets.BigFoot
+	for k, v in pairs(preset) do
+		Pal[k] = v
+	end
+	if State.BackgroundPreset == "Dark" then
+		Pal.Bg = Color3.fromRGB(14, 14, 15)
+		Pal.Sidebar = Color3.fromRGB(18, 18, 19)
+		Pal.Card = Color3.fromRGB(22, 22, 24)
+	elseif State.BackgroundPreset == "Charcoal" then
+		Pal.Bg = Color3.fromRGB(28, 28, 30)
+		Pal.Sidebar = Color3.fromRGB(32, 32, 35)
+		Pal.Card = Color3.fromRGB(37, 37, 40)
+	end
+
+	mainWin.BackgroundColor3 = Pal.Bg
+	sidebarPanel.BackgroundColor3 = Pal.Sidebar
+	floatBtn.BackgroundColor3 = Pal.Sidebar
+	floatBtn.TextColor3 = Pal.Text
+	topHud.BackgroundColor3 = Pal.Sidebar
+	topHudText.TextColor3 = Pal.Text
+	brandLbl.TextColor3 = Pal.Text
+	headerTitle.TextColor3 = Pal.Text
+	sideFooter.BackgroundColor3 = Pal.Control
+	sideFooterLbl.TextColor3 = Pal.Sub
+	searchInput.BackgroundColor3 = Pal.Control
+	searchInput.TextColor3 = Pal.Text
+	searchStroke.Color = Pal.Border
+
+	winStroke.Color = State.WindowGlow and Pal.Accent or Pal.Border
+	winStroke.Thickness = State.WindowGlow and 1 or 0
+	floatStroke.Color = Pal.Border
+	topHudStroke.Color = Pal.Border
+
+	winGrad.Enabled = State.AccentGradient
+	winGrad.Rotation = State.GradientAngle
+
+	local winTransp = 1 - (State.WindowOpacity / 100)
+	mainWin.BackgroundTransparency = winTransp
+	sidebarPanel.BackgroundTransparency = winTransp
+
+	local cardTransp = 1 - (State.CardOpacity / 100)
+	for _, c in ipairs(cards) do
+		c.Frame.BackgroundColor3 = Pal.Card
+		c.Frame.BackgroundTransparency = cardTransp
+		if c.Stroke then
+			c.Stroke.Color = State.ElementGlow and Pal.Border or Pal.Card
+			c.Stroke.Thickness = (State.ElementPreset == "Flat") and 0 or 1
+		end
+	end
+
+	refreshTabStyles()
+	for _, fn in ipairs(refreshCallbacks) do
+		pcall(fn)
+	end
+end
+
+-- Search filter
+searchInput:GetPropertyChangedSignal("Text"):Connect(function()
+	local q = trim(string.lower(searchInput.Text))
+	for _, p in pairs(pages) do
+		for _, v in pairs(p.Views) do
+			for _, col in ipairs({ v.Left, v.Right }) do
+				for _, child in ipairs(col:GetChildren()) do
+					if child:IsA("GuiObject") and not child:IsA("UIListLayout") then
+						if q == "" then
+							child.Visible = true
+						else
+							local matched = false
+							for _, desc in ipairs(child:GetDescendants()) do
+								if (desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("TextBox")) and string.find(string.lower(desc.Text), q, 1, true) then
+									matched = true
+									break
+								end
+							end
+							child.Visible = matched
+						end
+					end
+				end
+			end
+		end
+	end
+end)
+
+-- Control Builders matching video proportions
+local function addSection(parent, text)
 	local lbl = Instance.new("TextLabel")
 	lbl.LayoutOrder = nextOrder()
-	lbl.Size = UDim2.new(1, 0, 0, 22)
+	lbl.Size = UDim2.new(1, 0, 0, 16)
 	lbl.BackgroundTransparency = 1
-	lbl.TextColor3 = Pal.Sub
+	lbl.TextColor3 = Pal.Text
 	lbl.Font = Enum.Font.GothamBold
-	lbl.TextSize = 11
+	lbl.TextSize = 10
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
-	lbl.Text = string.upper(text)
-	lbl.ZIndex = 923
+	lbl.Text = text
+	lbl.ZIndex = 924
 	lbl.Parent = parent
+
+	table.insert(refreshCallbacks, function()
+		lbl.TextColor3 = Pal.Text
+	end)
 	return lbl
+end
+
+local function addInfo(parent, text)
+	local box = Instance.new("TextLabel")
+	box.LayoutOrder = nextOrder()
+	box.Size = UDim2.new(1, 0, 0, 38)
+	box.BackgroundColor3 = Pal.Control
+	box.TextColor3 = Pal.Sub
+	box.Font = Enum.Font.Gotham
+	box.TextSize = 9
+	box.TextWrapped = true
+	box.TextXAlignment = Enum.TextXAlignment.Left
+	box.TextYAlignment = Enum.TextYAlignment.Top
+	box.Text = "  " .. text
+	box.ZIndex = 924
+	box.Parent = parent
+	round(box, 5)
+
+	table.insert(refreshCallbacks, function()
+		box.BackgroundColor3 = Pal.Control
+		box.TextColor3 = Pal.Sub
+	end)
+	return box
 end
 
 local function addToggle(parent, labelText, stateKey, onChanged)
 	local row = Instance.new("Frame")
 	row.LayoutOrder = nextOrder()
-	row.Size = UDim2.new(1, 0, 0, 28)
-	row.BackgroundColor3 = Pal.Card
-	row.ZIndex = 923
+	row.Size = UDim2.new(1, 0, 0, 20)
+	row.BackgroundTransparency = 1
+	row.ZIndex = 924
 	row.Parent = parent
-	addCorner(row, 6)
 
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(1, -68, 1, 0)
-	lbl.Position = UDim2.fromOffset(10, 0)
+	lbl.Size = UDim2.new(1, -42, 1, 0)
+	lbl.Position = UDim2.fromOffset(2, 0)
 	lbl.BackgroundTransparency = 1
-	lbl.TextColor3 = Pal.Text
-	lbl.Font = Enum.Font.GothamMedium
-	lbl.TextSize = 11
+	lbl.TextColor3 = Pal.Sub
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 10
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Text = labelText
-	lbl.ZIndex = 924
+	lbl.ZIndex = 925
 	lbl.Parent = row
 
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.fromOffset(48, 20)
-	btn.Position = UDim2.new(1, -56, 0.5, -10)
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 10
-	btn.ZIndex = 924
-	btn.Parent = row
-	addCorner(btn, 5)
+	local pill = Instance.new("TextButton")
+	pill.Size = UDim2.fromOffset(30, 15)
+	pill.Position = UDim2.new(1, -32, 0.5, -7)
+	pill.Text = ""
+	pill.AutoButtonColor = false
+	pill.ZIndex = 925
+	pill.Parent = row
+	round(pill, 8)
+
+	local knob = Instance.new("Frame")
+	knob.Size = UDim2.fromOffset(11, 11)
+	knob.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	knob.BorderSizePixel = 0
+	knob.ZIndex = 926
+	knob.Parent = pill
+	round(knob, 6)
 
 	local function refresh()
-		local active = (State[stateKey] == true)
-		btn.Text = active and "ON" or "OFF"
-		btn.BackgroundColor3 = active and Pal.On or Pal.Off
-		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		local on = (State[stateKey] == true)
+		pill.BackgroundColor3 = on and Pal.Accent or Pal.Off
+		knob.Position = on and UDim2.fromOffset(17, 2) or UDim2.fromOffset(2, 2)
+		lbl.TextColor3 = on and Pal.Text or Pal.Sub
 	end
 	refresh()
+	table.insert(refreshCallbacks, refresh)
 
-	btn.MouseButton1Click:Connect(function()
+	pill.MouseButton1Click:Connect(function()
 		State[stateKey] = not (State[stateKey] == true)
 		refresh()
 		if onChanged then
-			onChanged(State[stateKey])
+			pcall(onChanged, State[stateKey], State)
 		end
+		pcall(function()
+			Hub.Hooks.OnToggleChanged(stateKey, State[stateKey], State)
+		end)
 	end)
 
 	return row, refresh
 end
 
-local function addSlider(parent, labelText, stateKey, minVal, maxVal, suffix)
-	local row = Instance.new("Frame")
-	row.LayoutOrder = nextOrder()
-	row.Size = UDim2.new(1, 0, 0, 38)
-	row.BackgroundColor3 = Pal.Card
-	row.ZIndex = 923
-	row.Parent = parent
-	addCorner(row, 6)
-
-	local top = Instance.new("Frame")
-	top.Size = UDim2.new(1, -16, 0, 16)
-	top.Position = UDim2.fromOffset(8, 4)
-	top.BackgroundTransparency = 1
-	top.ZIndex = 924
-	top.Parent = row
+local function addDropdown(parent, labelText, stateKey, options, onChanged)
+	local holder = Instance.new("Frame")
+	holder.LayoutOrder = nextOrder()
+	holder.Size = UDim2.new(1, 0, 0, 22)
+	holder.BackgroundTransparency = 1
+	holder.ClipsDescendants = false
+	holder.ZIndex = 926
+	holder.Parent = parent
 
 	local lbl = Instance.new("TextLabel")
-	lbl.Size = UDim2.new(0.7, 0, 1, 0)
+	lbl.Size = UDim2.new(0.45, 0, 1, 0)
+	lbl.Position = UDim2.fromOffset(2, 0)
 	lbl.BackgroundTransparency = 1
-	lbl.TextColor3 = Pal.Text
-	lbl.Font = Enum.Font.GothamMedium
-	lbl.TextSize = 11
+	lbl.TextColor3 = Pal.Sub
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 10
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.Text = labelText
+	lbl.ZIndex = 927
+	lbl.Parent = holder
+
+	local dropBtn = Instance.new("TextButton")
+	dropBtn.Size = UDim2.new(0.50, 0, 0, 20)
+	dropBtn.Position = UDim2.new(0.50, 0, 0, 1)
+	dropBtn.BackgroundColor3 = Pal.Control
+	dropBtn.TextColor3 = Pal.Text
+	dropBtn.Font = Enum.Font.Gotham
+	dropBtn.TextSize = 10
+	dropBtn.Text = tostring(State[stateKey] or options[1] or "") .. "   v"
+	dropBtn.ZIndex = 927
+	dropBtn.Parent = holder
+	round(dropBtn, 5)
+	local dStroke = stroke(dropBtn, Pal.Border, 1)
+
+	local menu = Instance.new("Frame")
+	menu.Size = UDim2.new(0.50, 0, 0, #options * 18 + 4)
+	menu.Position = UDim2.new(0.50, 0, 0, 22)
+	menu.BackgroundColor3 = Pal.DropBg
+	menu.Visible = false
+	menu.ZIndex = 970
+	menu.Parent = holder
+	round(menu, 5)
+	local mStroke = stroke(menu, Pal.Accent, 1)
+
+	local mLayout = Instance.new("UIListLayout")
+	mLayout.Padding = UDim.new(0, 2)
+	mLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	mLayout.Parent = menu
+
+	local mPad = Instance.new("UIPadding")
+	mPad.PaddingTop = UDim.new(0, 2)
+	mPad.PaddingLeft = UDim.new(0, 2)
+	mPad.PaddingRight = UDim.new(0, 2)
+	mPad.Parent = menu
+
+	local open = false
+	local itemButtons = {}
+
+	local function refreshLabel()
+		dropBtn.Text = tostring(State[stateKey] or options[1] or "") .. (open and "   ^" or "   v")
+	end
+
+	local function setOpen(v)
+		open = v
+		menu.Visible = open
+		refreshLabel()
+		holder.Size = UDim2.new(1, 0, 0, open and (24 + #options * 18 + 4) or 22)
+	end
+
+	for idx, opt in ipairs(options) do
+		local item = Instance.new("TextButton")
+		item.LayoutOrder = idx
+		item.Size = UDim2.new(1, 0, 0, 16)
+		item.BackgroundColor3 = Pal.Control
+		item.TextColor3 = Pal.Text
+		item.Font = Enum.Font.Gotham
+		item.TextSize = 9
+		item.Text = tostring(opt)
+		item.ZIndex = 971
+		item.Parent = menu
+		round(item, 4)
+		table.insert(itemButtons, item)
+
+		item.MouseButton1Click:Connect(function()
+			State[stateKey] = opt
+			setOpen(false)
+			if onChanged then
+				pcall(onChanged, opt, State)
+			end
+			pcall(function()
+				Hub.Hooks.OnDropdownChanged(stateKey, opt, State)
+			end)
+		end)
+	end
+
+	dropBtn.MouseButton1Click:Connect(function()
+		setOpen(not open)
+	end)
+
+	table.insert(refreshCallbacks, function()
+		lbl.TextColor3 = Pal.Sub
+		dropBtn.BackgroundColor3 = Pal.Control
+		dropBtn.TextColor3 = Pal.Text
+		dStroke.Color = Pal.Border
+		menu.BackgroundColor3 = Pal.DropBg
+		mStroke.Color = Pal.Accent
+		refreshLabel()
+		for _, it in ipairs(itemButtons) do
+			it.BackgroundColor3 = Pal.Control
+			it.TextColor3 = Pal.Text
+		end
+	end)
+
+	return holder
+end
+
+local function addSlider(parent, labelText, stateKey, minVal, maxVal, step, suffix, onChanged)
+	local row = Instance.new("Frame")
+	row.LayoutOrder = nextOrder()
+	row.Size = UDim2.new(1, 0, 0, 25)
+	row.BackgroundTransparency = 1
+	row.ZIndex = 924
+	row.Parent = parent
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(0.68, 0, 0, 13)
+	lbl.Position = UDim2.fromOffset(2, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.TextColor3 = Pal.Sub
+	lbl.Font = Enum.Font.Gotham
+	lbl.TextSize = 10
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.Text = labelText
 	lbl.ZIndex = 925
-	lbl.Parent = top
+	lbl.Parent = row
 
 	local valLbl = Instance.new("TextLabel")
-	valLbl.Size = UDim2.new(0.3, 0, 1, 0)
-	valLbl.Position = UDim2.fromScale(0.7, 0)
+	valLbl.Size = UDim2.new(0.30, 0, 0, 13)
+	valLbl.Position = UDim2.new(0.70, 0, 0, 0)
 	valLbl.BackgroundTransparency = 1
-	valLbl.TextColor3 = Pal.Sub
-	valLbl.Font = Enum.Font.GothamBold
-	valLbl.TextSize = 11
+	valLbl.TextColor3 = Pal.Text
+	valLbl.Font = Enum.Font.Gotham
+	valLbl.TextSize = 10
 	valLbl.TextXAlignment = Enum.TextXAlignment.Right
 	valLbl.ZIndex = 925
-	valLbl.Parent = top
+	valLbl.Parent = row
 
 	local track = Instance.new("TextButton")
-	track.Size = UDim2.new(1, -16, 0, 8)
-	track.Position = UDim2.fromOffset(8, 24)
+	track.Size = UDim2.new(1, -4, 0, 4)
+	track.Position = UDim2.fromOffset(2, 17)
 	track.BackgroundColor3 = Pal.Off
 	track.Text = ""
 	track.AutoButtonColor = false
-	track.ZIndex = 924
+	track.ZIndex = 925
 	track.Parent = row
-	addCorner(track, 4)
+	round(track, 2)
 
 	local fill = Instance.new("Frame")
 	fill.Size = UDim2.new(0, 0, 1, 0)
 	fill.BackgroundColor3 = Pal.Accent
 	fill.BorderSizePixel = 0
-	fill.ZIndex = 925
+	fill.ZIndex = 926
 	fill.Parent = track
-	addCorner(fill, 4)
+	round(fill, 2)
 
-	local function setVal(v)
-		local clamped = math.clamp(math.floor(v + 0.5), minVal, maxVal)
+	local function setVal(raw, fire)
+		local st = step or 1
+		local snapped = math.floor((tonumber(raw) or minVal) / st + 0.5) * st
+		local clamped = math.clamp(math.floor(snapped * 100 + 0.5) / 100, minVal, maxVal)
 		State[stateKey] = clamped
-		local alpha = (clamped - minVal) / math.max(1, (maxVal - minVal))
-		fill.Size = UDim2.new(alpha, 0, 1, 0)
+		local alpha = (clamped - minVal) / math.max(0.0001, (maxVal - minVal))
+		fill.Size = UDim2.new(math.clamp(alpha, 0, 1), 0, 1, 0)
 		valLbl.Text = tostring(clamped) .. (suffix or "")
+		if fire then
+			if onChanged then
+				pcall(onChanged, clamped, State)
+			end
+			pcall(function()
+				Hub.Hooks.OnSliderChanged(stateKey, clamped, State)
+			end)
+		end
 	end
-	setVal(tonumber(State[stateKey]) or minVal)
+	setVal(State[stateKey], false)
+
+	table.insert(refreshCallbacks, function()
+		lbl.TextColor3 = Pal.Sub
+		valLbl.TextColor3 = Pal.Text
+		track.BackgroundColor3 = Pal.Off
+		fill.BackgroundColor3 = Pal.Accent
+	end)
 
 	local dragging = false
-	track.MouseButton1Down:Connect(function()
-		dragging = true
+	local function updateX(x)
+		local rel = math.clamp((x - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
+		setVal(minVal + rel * (maxVal - minVal), true)
+	end
+
+	track.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			updateX(inp.Position.X)
+		end
 	end)
-	track.MouseButton1Up:Connect(function()
-		dragging = false
+	UserInputService.InputChanged:Connect(function(inp)
+		if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+			updateX(inp.Position.X)
+		end
 	end)
-	track.MouseButton1Click:Connect(function()
-		local rel = math.clamp((LocalPlayer:GetMouse().X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
-		setVal(minVal + rel * (maxVal - minVal))
-	end)
-	LocalPlayer:GetMouse().Move:Connect(function()
-		if dragging then
-			local rel = math.clamp((LocalPlayer:GetMouse().X - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
-			setVal(minVal + rel * (maxVal - minVal))
+	UserInputService.InputEnded:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
 		end
 	end)
 
-	return row, setVal
+	return row
 end
 
-local function addInput(parent, placeholderText, stateKey)
-	local row = Instance.new("Frame")
-	row.LayoutOrder = nextOrder()
-	row.Size = UDim2.new(1, 0, 0, 28)
-	row.BackgroundColor3 = Pal.Card
-	row.ZIndex = 923
-	row.Parent = parent
-	addCorner(row, 6)
-
+local function addInput(parent, placeholder, stateKey)
 	local box = Instance.new("TextBox")
-	box.Size = UDim2.new(1, -16, 1, -6)
-	box.Position = UDim2.fromOffset(8, 3)
-	box.BackgroundColor3 = Pal.Panel
+	box.LayoutOrder = nextOrder()
+	box.Size = UDim2.new(1, 0, 0, 23)
+	box.BackgroundColor3 = Pal.Control
 	box.TextColor3 = Pal.Text
-	box.PlaceholderText = placeholderText
+	box.PlaceholderText = placeholder
+	box.PlaceholderColor3 = Pal.Sub
 	box.Text = tostring(State[stateKey] or "")
 	box.Font = Enum.Font.Gotham
-	box.TextSize = 11
+	box.TextSize = 10
 	box.ClearTextOnFocus = false
-	box.ZIndex = 924
-	box.Parent = row
-	addCorner(box, 5)
+	box.ZIndex = 925
+	box.Parent = parent
+	round(box, 5)
+	local bStroke = stroke(box, Pal.Border, 1)
 
 	box.FocusLost:Connect(function()
 		State[stateKey] = box.Text
 	end)
 
-	return row, box
+	table.insert(refreshCallbacks, function()
+		box.BackgroundColor3 = Pal.Control
+		box.TextColor3 = Pal.Text
+		box.PlaceholderColor3 = Pal.Sub
+		bStroke.Color = Pal.Border
+	end)
+
+	return box
 end
 
-local function addButtonRow(parent, buttonsSpec)
+local function addButtons(parent, specs)
 	local row = Instance.new("Frame")
 	row.LayoutOrder = nextOrder()
-	row.Size = UDim2.new(1, 0, 0, 28)
+	row.Size = UDim2.new(1, 0, 0, 22)
 	row.BackgroundTransparency = 1
-	row.ZIndex = 923
+	row.ZIndex = 924
 	row.Parent = parent
 
-	local count = #buttonsSpec
-	local gap = 6
+	local count = #specs
+	local gap = 5
 	local totalGap = gap * math.max(0, count - 1)
 
-	for i, spec in ipairs(buttonsSpec) do
+	for i, sp in ipairs(specs) do
 		local b = Instance.new("TextButton")
 		b.Size = UDim2.new(1 / count, -totalGap / count, 1, 0)
 		b.Position = UDim2.new((i - 1) / count, (i - 1) * gap, 0, 0)
-		b.BackgroundColor3 = spec.color or Pal.AccentSoft
-		b.TextColor3 = Pal.Text
+		b.BackgroundColor3 = sp.accent and Pal.Accent or Pal.Control
+		b.TextColor3 = sp.accent and Color3.fromRGB(20, 19, 19) or Pal.Text
 		b.Font = Enum.Font.GothamBold
 		b.TextSize = 10
-		b.Text = spec.text
-		b.ZIndex = 924
+		b.Text = sp.text
+		b.ZIndex = 925
 		b.Parent = row
-		addCorner(b, 6)
+		round(b, 5)
+		local bStr = stroke(b, sp.accent and Pal.Accent or Pal.Border, 1)
+
 		b.MouseButton1Click:Connect(function()
-			if spec.onClick then
-				spec.onClick(b)
+			if sp.onClick then
+				pcall(sp.onClick, b, State)
 			end
+			if sp.actionId then
+				pcall(function()
+					Hub.Hooks.OnButtonClicked(sp.actionId, State)
+				end)
+			end
+		end)
+
+		table.insert(refreshCallbacks, function()
+			b.BackgroundColor3 = sp.accent and Pal.Accent or Pal.Control
+			b.TextColor3 = sp.accent and Color3.fromRGB(20, 19, 19) or Pal.Text
+			bStr.Color = sp.accent and Pal.Accent or Pal.Border
 		end)
 	end
 
@@ -789,342 +1237,417 @@ local function addButtonRow(parent, buttonsSpec)
 end
 
 -- Sidebar Tabs
-local tabNames = {
-	"Home",
-	"Macro",
-	"Auto Play",
-	"Join",
-	"Priority",
-	"Game",
-	"Lobby",
-	"Webhook",
-	"Misc",
-	"Settings",
+local allTabs = {
+	{ name = "Home", subs = nil },
+	{ name = "Macro", subs = { "Playback", "Options" } },
+	{ name = "Auto Play", subs = { "All Modes", "Event" } },
+	{ name = "Join", subs = { "Story / Challenges", "Castle / Events", "Dungeon" } },
+	{ name = "Priority", subs = nil },
+	{ name = "Game", subs = nil },
+	{ name = "Lobby", subs = nil },
+	{ name = "Webhook", subs = nil },
+	{ name = "Misc", subs = nil },
+	{ name = "Settings", subs = nil },
 }
 
-for idx, name in ipairs(tabNames) do
-	createPage(name)
+for idx, cfg in ipairs(allTabs) do
+	createPage(cfg.name, cfg.subs)
 	local btn = Instance.new("TextButton")
 	btn.LayoutOrder = idx
-	btn.Size = UDim2.new(1, 0, 0, 28)
-	btn.BackgroundColor3 = Pal.Card
-	btn.TextColor3 = Pal.Text
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 11
+	btn.Size = UDim2.new(1, 0, 0, 23)
+	btn.BackgroundColor3 = Pal.AccentSoft
+	btn.BackgroundTransparency = 1
+	btn.TextColor3 = Pal.Sub
+	btn.Font = Enum.Font.Gotham
+	btn.TextSize = 10
 	btn.TextXAlignment = Enum.TextXAlignment.Left
-	btn.Text = "  " .. name
+	btn.Text = "   " .. cfg.name
 	btn.ZIndex = 922
-	btn.Parent = sidebar
-	addCorner(btn, 6)
+	btn.Parent = sideScroller
+	round(btn, 5)
 
 	btn.MouseButton1Click:Connect(function()
-		selectTab(name)
+		selectTab(cfg.name)
 	end)
-	tabButtons[name] = btn
+	tabButtons[cfg.name] = btn
 end
 
--- 1. Home
+-- 1. HOME
 do
-	local p = pages["Home"]
-	addSectionHeader(p, "Quick Actions")
-	addButtonRow(p, {
+	local L, R = pages["Home"].Views["Default"].Left, pages["Home"].Views["Default"].Right
+	addSection(L, "Announcements")
+	addInfo(L, "BigFoot - Auto Play, Event join, Game rules & Configs.")
+	addSection(L, "Quick actions")
+	addButtons(L, {
+		{ text = "Copy Discord", actionId = "CopyDiscord" },
 		{
-			text = "Rejoin Server",
+			text = "Load last config",
 			onClick = function(b)
-				b.Text = "Rejoining..."
+				local ok = loadConfig(State.ConfigName)
+				b.Text = ok and "Loaded" or "Ready"
+			end,
+		},
+	})
+	addButtons(L, {
+		{
+			text = "Rejoin",
+			onClick = function(b)
+				b.Text = "..."
 				pcall(function() TeleportService:Teleport(game.PlaceId, LocalPlayer) end)
 			end,
 		},
 		{
-			text = "Load Last Config",
-			onClick = function(b)
-				local ok = loadConfig(State.ConfigName)
-				b.Text = ok and "Loaded!" or "No Config"
-			end,
+			text = "Server hop",
+			actionId = "ServerHop",
 		},
 	})
-	addSectionHeader(p, "Hub Display")
-	addToggle(p, "Show Watermark / Title", "Watermark", function(v)
-		titleLbl.Visible = v
+	addToggle(L, "Toggle watermark", "ShowWatermark", function(v)
+		topHud.Visible = v
 	end)
-	addToggle(p, "Auto Load Last Config", "AutoLoadLastConfig")
-end
 
--- 2. Macro
-do
-	local p = pages["Macro"]
-	addSectionHeader(p, "Macro Profile & Playback")
-	addInput(p, "Macro name...", "MacroName")
-	addInput(p, "Assigned map (e.g. Misty Village)...", "MacroMap")
-	addToggle(p, "Play Macro", "MacroPlaying")
-	addToggle(p, "Record Macro", "MacroRecording")
-	addToggle(p, "Loop Macro", "MacroLoop")
-	addToggle(p, "Smart Placement Check", "MacroSmartPlace")
-	addSlider(p, "Macro Playback Speed", "MacroSpeed", 1, 3, "x")
-	addSlider(p, "Sell Farms At Wave (0 = Off)", "MacroSellFarmOnWave", 0, 100, "w")
-	addButtonRow(p, {
-		{ text = "Save Macro", onClick = function(b) b.Text = "Saved!" end },
-		{ text = "Delete Macro", onClick = function(b) b.Text = "Deleted" end },
-		{ text = "Refresh List", onClick = function(b) b.Text = "Refreshed" end },
+	addSection(R, "Status")
+	addInfo(R, "Time: 00m 10s   |   Ping: 99 ms   |   Status: Ready")
+	addSection(R, "Account")
+	addInfo(R, "Key status: Free   |   User: " .. LocalPlayer.Name)
+	addButtons(R, {
+		{ text = "Replace key", actionId = "ReplaceKey" },
 	})
 end
 
--- 3. Auto Play (All Modes & Event)
+-- 2. MACRO
 do
-	local p = pages["Auto Play"]
-	addSectionHeader(p, "Core Auto Play")
-	addToggle(p, "Auto Play (All Modes & Event)", "AutoPlay")
-	addSlider(p, "Path Position", "PathPosition", 0, 100, "%")
-	addSlider(p, "Placement Spacing", "PlacementSpacing", 1, 15, "u")
+	local pL, pR = pages["Macro"].Views["Playback"].Left, pages["Macro"].Views["Playback"].Right
+	addSection(pL, "Macro")
+	addInput(pL, "Macro name...", "MacroName")
+	addDropdown(pL, "Map", "MacroMap", { "Summer Hunt", "Planet Greenie", "Misty Village" })
+	addToggle(pL, "Play Macro", "MacroPlaying")
+	addToggle(pL, "Record Macro", "MacroRecording")
 
-	addSectionHeader(p, "Placement & Upgrade Behavior")
-	addToggle(p, "Farm Units First", "FarmUnitsFirst")
-	addToggle(p, "Auto Upgrade", "AutoUpgrade")
-	addToggle(p, "Upgrade While Saving", "UpgradeWhileSaving")
-	addToggle(p, "Griffin Farm", "GriffinFarm")
-	addToggle(p, "Cover All Lanes", "CoverAllLanes")
-	addToggle(p, "Place Near Buffs", "PlaceNearBuffs")
-	addToggle(p, "Weather Aware", "WeatherAware")
-	addToggle(p, "Walk Like a Player", "WalkLikePlayer")
+	addSection(pR, "Playback")
+	addDropdown(pR, "Speed", "MacroSpeed", { 1, 2, 3 })
+	addToggle(pR, "Loop Macro", "MacroLoop")
+	addSlider(pR, "Sell Farms Wave", "MacroSellFarmOnWave", 0, 100, 1, "w")
 
-	addSectionHeader(p, "Visual Helpers")
-	addToggle(p, "Show Placement Grid", "ShowPlacementGrid")
-	addToggle(p, "Show Map Paths", "ShowMapPaths")
-
-	addSectionHeader(p, "Per-Slot Limits")
-	addSlider(p, "Slot 1 Max Place", "Slot1MaxPlace", 1, 10, "")
-	addSlider(p, "Slot 1 Max Upgrade", "Slot1MaxUpgrade", 1, 15, "")
-	addSlider(p, "Slot 2 Max Place", "Slot2MaxPlace", 1, 10, "")
-	addSlider(p, "Slot 2 Max Upgrade", "Slot2MaxUpgrade", 1, 15, "")
-	addSlider(p, "Slot 3 Max Place", "Slot3MaxPlace", 1, 10, "")
-	addSlider(p, "Slot 3 Max Upgrade", "Slot3MaxUpgrade", 1, 15, "")
-	addSlider(p, "Slot 4 Max Place", "Slot4MaxPlace", 1, 10, "")
-	addSlider(p, "Slot 4 Max Upgrade", "Slot4MaxUpgrade", 1, 15, "")
+	local oL, oR = pages["Macro"].Views["Options"].Left, pages["Macro"].Views["Options"].Right
+	addSection(oL, "Macro Actions")
+	addButtons(oL, {
+		{ text = "Save", actionId = "SaveMacro" },
+		{ text = "Refresh", actionId = "RefreshMacro" },
+	})
+	addSection(oR, "Loop & Safety")
+	addToggle(oR, "Loop Macro", "MacroLoop")
 end
 
--- 4. Join (Story, Challenges, Party, Castle/Event/Raids, Dungeon, Swordsmith, Teams)
+-- 3. AUTO PLAY
 do
-	local p = pages["Join"]
-	addSectionHeader(p, "Story & Challenges")
-	addToggle(p, "Auto Join Story", "AutoJoinStory")
-	addInput(p, "World / Event (e.g. Misty Village)...", "StoryWorld")
-	addInput(p, "Act / Stage (e.g. Act 1)...", "StoryAct")
-	addInput(p, "Difficulty (Normal / Hard)...", "StoryDifficulty")
-	addToggle(p, "Story Matchmaking", "StoryMatchmaking")
-	addToggle(p, "Auto Join Challenge", "AutoJoinChallenge")
-	addToggle(p, "Auto Join Daily Challenge", "AutoJoinDailyChallenge")
-	addToggle(p, "Challenge Matchmaking", "ChallengeMatchmaking")
-	addToggle(p, "Skip Challenge Modifiers", "SkipChallengeModifiers")
+	local aL, aR = pages["Auto Play"].Views["All Modes"].Left, pages["Auto Play"].Views["All Modes"].Right
+	addSection(aL, "Auto Play")
+	addToggle(aL, "Auto Play", "AutoPlay")
+	addSlider(aL, "Path Position", "PathPosition", 0, 100, 1, "%")
+	addSlider(aL, "Spacing", "PlacementSpacing", 1, 15, 1, " studs")
+	addToggle(aL, "Farm Units First", "FarmUnitsFirst")
+	addToggle(aL, "Auto Upgrade", "AutoUpgrade")
+	addToggle(aL, "Upgrade While Saving", "UpgradeWhileSaving")
+	addToggle(aL, "Griffin Farm", "GriffinFarm")
+	addToggle(aL, "Weather Aware", "WeatherAware")
 
-	addSectionHeader(p, "Party")
-	addToggle(p, "Host Party", "PartyHostMode")
-	addToggle(p, "Auto Invite Party", "AutoInviteParty")
-	addInput(p, "Whitelisted Usernames...", "PartyWhitelist")
-	addSlider(p, "Party Wait Time", "PartyWaitSeconds", 5, 60, "s")
-	addToggle(p, "Leave Party If Missing", "LeavePartyIfMissing")
+	addSection(aL, "Placement Grid")
+	addToggle(aL, "Show Placement Grid", "ShowPlacementGrid")
 
-	addSectionHeader(p, "Events, Infinity Castle & Raids")
-	addToggle(p, "Auto Join Event / Summer Mode", "AutoEventMode")
-	addInput(p, "Event Difficulty...", "EventDifficulty")
-	addToggle(p, "Auto Infinity Castle", "AutoInfinityCastle")
-	addSlider(p, "Infinity Castle Floor", "InfinityCastleFloor", 1, 150, "F")
-	addToggle(p, "Auto Join Raids", "AutoRaids")
-	addInput(p, "Raid Act...", "RaidAct")
-	addToggle(p, "Raid Matchmaking", "RaidMatchmaking")
-	addToggle(p, "Auto Artifact Raid", "AutoArtifactRaid")
+	addSection(aR, "Max Place")
+	addSlider(aR, "Slot 1 Max Place", "Slot1MaxPlace", 1, 10, 1, "")
+	addSlider(aR, "Slot 2 Max Place", "Slot2MaxPlace", 1, 10, 1, "")
+	addSlider(aR, "Slot 3 Max Place", "Slot3MaxPlace", 1, 10, 1, "")
+	addSlider(aR, "Slot 4 Max Place", "Slot4MaxPlace", 1, 10, 1, "")
 
-	addSectionHeader(p, "Dungeon")
-	addToggle(p, "Auto Join Dungeon", "AutoDungeon")
-	addToggle(p, "Dungeon Matchmaking", "DungeonMatchmaking")
-	addInput(p, "Open Chests (Every Chest Room / Only At Room 20)...", "DungeonChestMode")
-	addToggle(p, "Auto Buy Dungeon Shop", "AutoBuyDungeonShop")
-	addToggle(p, "Auto Pick Dungeon Curse", "AutoPickDungeonCurse")
-	addSlider(p, "Dungeon Look-Ahead Rooms", "DungeonLookAhead", 1, 5, "r")
-	addSlider(p, "Dungeon Room Priority", "DungeonRoomPriority", 0, 100, "")
-	addSlider(p, "Dungeon Shop Priority", "DungeonShopPriority", 0, 100, "")
+	addSection(aR, "Max Upgrade")
+	addSlider(aR, "Slot 1 Max Upgrade", "Slot1MaxUpgrade", 1, 15, 1, "")
+	addSlider(aR, "Slot 2 Max Upgrade", "Slot2MaxUpgrade", 1, 15, 1, "")
+	addSlider(aR, "Slot 3 Max Upgrade", "Slot3MaxUpgrade", 1, 15, 1, "")
+	addSlider(aR, "Slot 4 Max Upgrade", "Slot4MaxUpgrade", 1, 15, 1, "")
 
-	addSectionHeader(p, "Swordsmith Village & Misty Tower")
-	addToggle(p, "Auto Swordsmith Village", "AutoSwordsmith")
-	addToggle(p, "Swordsmith Matchmaking", "SwordsmithMatchmaking")
-	addToggle(p, "Blood Moon Mode", "SwordsmithBloodMoon")
-	addToggle(p, "Auto Misty Tower", "AutoMistyTower")
-	addToggle(p, "Rest After Losses", "MistyTowerRestAfterLoss")
-	addToggle(p, "Auto Swordsmith Defenses", "AutoSwordsmithDefenses")
-	addToggle(p, "Auto Swordsmith Forge", "AutoSwordsmithForge")
+	local eL, eR = pages["Auto Play"].Views["Event"].Left, pages["Auto Play"].Views["Event"].Right
+	addSection(eL, "Event Auto Play")
+	addToggle(eL, "Auto Play", "AutoPlay")
+	addSlider(eL, "Path Position", "PathPosition", 0, 100, 1, "%")
+	addToggle(eL, "Farm Units First", "FarmUnitsFirst")
+	addToggle(eL, "Auto Upgrade", "AutoUpgrade")
 
-	addSectionHeader(p, "Teams")
-	addToggle(p, "Auto Equip Team", "AutoEquipTeam")
-	addInput(p, "Story Team...", "StoryTeam")
-	addInput(p, "Event Team...", "EventTeam")
-	addInput(p, "Dungeon Team...", "DungeonTeam")
-	addInput(p, "Challenge Team...", "ChallengeTeam")
-	addInput(p, "Raid Team...", "RaidTeam")
+	addSection(eR, "Event Max Limits")
+	addSlider(eR, "Slot 1 Max Place", "Slot1MaxPlace", 1, 10, 1, "")
+	addSlider(eR, "Slot 1 Max Upgrade", "Slot1MaxUpgrade", 1, 15, 1, "")
 end
 
--- 5. Priority
+-- 4. JOIN
 do
-	local p = pages["Priority"]
-	addSectionHeader(p, "Mode Priority Weights")
-	addSlider(p, "Event / Summer Priority", "PrioEvent", 0, 100, "")
-	addSlider(p, "Challenge Priority", "PrioChallenge", 0, 100, "")
-	addSlider(p, "Daily Challenge Priority", "PrioDailyChallenge", 0, 100, "")
-	addSlider(p, "Dungeon Priority", "PrioDungeon", 0, 100, "")
-	addSlider(p, "Swordsmith Village Priority", "PrioSwordsmith", 0, 100, "")
-	addSlider(p, "Raids Priority", "PrioRaids", 0, 100, "")
-	addSlider(p, "Infinity Castle Priority", "PrioCastle", 0, 100, "")
-	addSlider(p, "Contracts Priority", "PrioContracts", 0, 100, "")
+	local scL, scR = pages["Join"].Views["Story / Challenges"].Left, pages["Join"].Views["Story / Challenges"].Right
+	addSection(scL, "Auto Join")
+	addToggle(scL, "Auto Join Story", "AutoJoinStory")
+	addDropdown(scL, "World", "StoryWorld", { "Planet Greenie", "Misty Village", "Swordsmith Village" })
+	addDropdown(scL, "Act", "StoryAct", { "Act 1", "Act 2", "Act 3", "Act 4", "Act 5", "Act 6" })
+	addDropdown(scL, "Difficulty", "StoryDifficulty", { "Hard", "Normal" })
+	addToggle(scL, "Matchmaking", "StoryMatchmaking")
+
+	addSection(scR, "Challenges")
+	addToggle(scR, "Auto Join Challenge", "AutoJoinChallenge")
+	addToggle(scR, "Auto Join Daily Challenge", "AutoJoinDailyChallenge")
+	addToggle(scR, "Challenge Matchmaking", "ChallengeMatchmaking")
+	addToggle(scR, "Only 9 Drops (Blank + any)", "Only9Drops")
+	addToggle(scR, "Skip Modifiers", "SkipChallengeModifiers")
+
+	local ceL, ceR = pages["Join"].Views["Castle / Events"].Left, pages["Join"].Views["Castle / Events"].Right
+	addSection(ceL, "Infinity Castle")
+	addToggle(ceL, "Auto Infinity Castle", "AutoInfinityCastle")
+	addToggle(ceL, "Matchmaking", "CastleMatchmaking")
+	addSlider(ceL, "Next Floor", "CastleNextFloor", 1, 150, 1, "F")
+	addSlider(ceL, "Exact Floor", "CastleExactFloor", 1, 150, 1, "F")
+	addDropdown(ceL, "Difficulty", "CastleDifficulty", { "Normal", "Hard" })
+
+	addSection(ceL, "Roguelite Cards")
+	addToggle(ceL, "Auto Pick Cards", "AutoPickCards")
+	addToggle(ceL, "Auto Open Clear Rewards", "AutoOpenClearRewards")
+	addDropdown(ceL, "Priority 1", "CardPriority1", { "None", "Range", "Damage", "Yen" })
+	addDropdown(ceL, "Priority 2", "CardPriority2", { "None", "Range", "Damage", "Yen" })
+
+	addSection(ceR, "Event Challenge")
+	addToggle(ceR, "Auto Join Event Challenge", "AutoJoinEventChallenge")
+	addToggle(ceR, "Matchmaking", "EventMatchmaking")
+	addToggle(ceR, "Hunt Summer Weather", "HuntSummerWeather")
+	addToggle(ceR, "Hunt Bingo Maps", "HuntBingoMaps")
+	addToggle(ceR, "Hunt Summer Banishes", "HuntSummerBanishes")
+
+	addSection(ceR, "Artifact Raid")
+	addToggle(ceR, "Auto Artifact Raid", "AutoArtifactRaid")
+	addToggle(ceR, "Matchmaking", "ArtifactMatchmaking")
+	addToggle(ceR, "Claim Clear Rewards", "ArtifactClaimRewards")
+
+	addSection(ceR, "Contracts")
+	addToggle(ceR, "Auto Join Contracts", "AutoJoinContracts")
+	addToggle(ceR, "Matchmaking", "ContractMatchmaking")
+
+	local dgL, dgR = pages["Join"].Views["Dungeon"].Left, pages["Join"].Views["Dungeon"].Right
+	addSection(dgL, "Dungeon")
+	addToggle(dgL, "Auto Join Dungeon", "AutoJoinDungeon")
+	addToggle(dgL, "Matchmaking", "DungeonMatchmaking")
+	addSection(dgR, "Dungeon Options")
+	addToggle(dgR, "Auto Buy Shop", "AutoBuyDungeonShop")
+	addToggle(dgR, "Auto Pick Curse", "AutoPickDungeonCurse")
 end
 
--- 6. Game
+-- 5. PRIORITY
 do
-	local p = pages["Game"]
-	addSectionHeader(p, "Match & Wave Automation")
-	addToggle(p, "Auto Start", "AutoStart")
-	addToggle(p, "Auto Vote Start", "AutoVoteStart")
-	addToggle(p, "Auto Skip Wave", "AutoSkipWave")
-	addToggle(p, "Auto Next", "AutoNext")
-	addToggle(p, "Auto Retry", "AutoRetry")
-	addToggle(p, "Auto Leave On Loss", "AutoLeaveOnLoss")
-	addToggle(p, "Vote To Lose", "VoteToLose")
-	addToggle(p, "Auto Use Abilities / Buffs", "AutoUseAbilities")
+	local L, R = pages["Priority"].Views["Default"].Left, pages["Priority"].Views["Default"].Right
+	addSection(L, "Join Priority")
+	addSlider(L, "Event", "PrioEvent", 0, 100, 1, "")
+	addSlider(L, "Daily Challenge", "PrioDailyChallenge", 0, 100, 1, "")
+	addSlider(L, "Contracts", "PrioContracts", 0, 100, 1, "")
+	addSlider(L, "Challenge", "PrioChallenge", 0, 100, 1, "")
 
-	addSectionHeader(p, "Wave Sell Rules")
-	addSlider(p, "Sell Farms At Wave (0 = Off)", "SellFarmsAtWave", 0, 100, "w")
-	addSlider(p, "Sell All Units At Wave (0 = Off)", "SellAllUnitsAtWave", 0, 100, "w")
+	addSection(R, "Mode Priority")
+	addSlider(R, "Dungeon", "PrioDungeon", 0, 100, 1, "")
+	addSlider(R, "Raids", "PrioRaids", 0, 100, 1, "")
+	addSlider(R, "Infinity Castle", "PrioInfinityCastle", 0, 100, 1, "")
 end
 
--- 7. Lobby
+-- 6. GAME
 do
-	local p = pages["Lobby"]
-	addSectionHeader(p, "Rewards & Claims")
-	addToggle(p, "Auto Claim Rewards", "AutoClaimRewards")
-	addToggle(p, "Auto Claim Battlepass", "AutoClaimBattlepass")
-	addToggle(p, "Auto Claim Quests", "AutoClaimQuests")
+	local L, R = pages["Game"].Views["Default"].Left, pages["Game"].Views["Default"].Right
+	addSection(L, "Match")
+	addToggle(L, "Auto Vote Start", "AutoVoteStart")
+	addToggle(L, "Auto Skip Wave", "AutoSkipWave")
 
-	addSectionHeader(p, "Summon, Traits & Merchant")
-	addToggle(p, "Auto Summon", "AutoSummon")
-	addInput(p, "Summon Banner...", "SummonBanner")
-	addToggle(p, "Auto Trait Reroll", "AutoTraitReroll")
-	addInput(p, "Target Trait...", "TargetTrait")
-	addToggle(p, "Auto Buy Merchant", "AutoBuyMerchant")
+	addSection(L, "Wave Rules")
+	addSlider(L, "Sell Farm On Wave", "SellFarmOnWave", 0, 100, 1, "w")
+	addSlider(L, "Sell All Units (Infinite)", "SellAllUnitsInfinity", 0, 150, 1, "w")
+	addSlider(L, "Lobby On Infinite Wave", "LobbyOnInfiniteWave", 0, 150, 1, "w")
+	addSlider(L, "Leave When Players Below", "LeaveWhenPlayersBelow", 0, 6, 1, "")
+	addDropdown(L, "Modes", "Modes", { "Event Challenge", "Story", "Dungeon" })
+
+	addSection(L, "Buff Uptime")
+	addSlider(L, "Buff Uptime", "BuffUptime", 0, 100, 1, "%")
+
+	addSection(R, "Match End")
+	addToggle(R, "Auto Next", "AutoNext")
+	addToggle(R, "Auto Retry", "AutoRetry")
+	addToggle(R, "Auto Leave", "AutoLeave")
+
+	addSection(R, "Event Spells")
+	addToggle(R, "Auto Spells", "AutoSpells")
+	addDropdown(R, "Action", "SpellAction", { "Use", "Merge", "Clone", "Refund" })
 end
 
--- 8. Webhook
+-- 7. LOBBY
 do
-	local p = pages["Webhook"]
-	addSectionHeader(p, "Discord Webhook")
-	addToggle(p, "Enable Webhook", "WebhookEnabled")
-	addToggle(p, "Send On Match End", "WebhookOnMatchEnd")
-	addToggle(p, "Send On Item Drop", "WebhookOnDrop")
-	addInput(p, "Discord Webhook URL...", "WebhookUrl")
-	addInput(p, "Discord User ID (optional ping)...", "DiscordUserId")
-	addToggle(p, "Ping On Rare Drop", "PingOnRareDrop")
-	addToggle(p, "Ping On Loss", "PingOnLoss")
-	addButtonRow(p, {
+	local L, R = pages["Lobby"].Views["Default"].Left, pages["Lobby"].Views["Default"].Right
+	addSection(L, "Claims")
+	addToggle(L, "Auto Claim Quests", "AutoClaimQuests")
+	addToggle(L, "Auto Claim Milestones", "AutoClaimMilestones")
+
+	addSection(L, "Shops")
+	addToggle(L, "Auto Buy Gold Shop", "AutoBuyGoldShop")
+	addToggle(L, "Auto Buy Raid Shop", "AutoBuyRaidShop")
+	addToggle(L, "Auto Buy Summer Shop", "AutoBuySummerShop")
+
+	addSection(R, "Traveling Merchant")
+	addToggle(R, "Auto Buy Merchant", "AutoBuyMerchant")
+	addDropdown(R, "Item", "MerchantItem", { "Star Remnant", "Summon Ticket", "Trait Reroll" })
+	addToggle(R, "Lobby On Restock", "LobbyOnRestock")
+
+	addSection(R, "Summon")
+	addToggle(R, "Auto Summon", "AutoSummon")
+	addDropdown(R, "Banner", "SummonBanner", { "Special", "Standard", "Event" })
+	addDropdown(R, "Mode", "SummonMode", { "10x", "1x" })
+	addDropdown(R, "Stop At", "StopAt", { "Mythic", "Secret", "Exclusive" })
+end
+
+-- 8. WEBHOOK
+do
+	local L, R = pages["Webhook"].Views["Default"].Left, pages["Webhook"].Views["Default"].Right
+	addSection(L, "Webhook")
+	addToggle(L, "Enable Webhook", "WebhookEnabled")
+	addToggle(L, "Send On Match End", "WebhookOnMatchEnd")
+	addToggle(L, "Send On Item Drop", "WebhookOnItemDrop")
+	addToggle(L, "Ping On Rare Drop", "PingOnRareDrop")
+
+	addSection(R, "Details")
+	addInput(R, "Discord Webhook URL...", "WebhookUrl")
+	addInput(R, "Discord User ID...", "DiscordUserId")
+	addButtons(R, {
 		{
-			text = "Send Test Webhook",
+			text = "Test Webhook",
 			onClick = function(b)
-				b.Text = (State.WebhookUrl ~= "") and "Test Queued" or "Set URL First"
+				b.Text = (State.WebhookUrl ~= "") and "Queued" or "No URL"
 			end,
 		},
 	})
 end
 
--- 9. Misc
+-- 9. MISC
 do
-	local p = pages["Misc"]
-	addSectionHeader(p, "Session & Stability")
-	addToggle(p, "Auto Execute", "AutoExecute")
-	addToggle(p, "Auto Reconnect", "AutoReconnect")
-	addToggle(p, "Anti-AFK", "AntiAFK")
-	addToggle(p, "Auto Redeem Codes", "AutoRedeemCodes")
+	local L, R = pages["Misc"].Views["Default"].Left, pages["Misc"].Views["Default"].Right
+	addSection(L, "Protection")
+	addToggle(L, "Anti-AFK", "AntiAFK")
 
-	addSectionHeader(p, "Performance & FPS")
-	addToggle(p, "Ultra FPS Boost", "UltraFPSBoost", function(enabled)
-		applyPerformanceBoost(enabled)
+	addSection(L, "Performance")
+	addToggle(L, "Ultra FPS Boost", "UltraFPSBoost")
+	addToggle(L, "Delete Map", "DeleteMap")
+	addToggle(L, "Delete Enemies", "DeleteEnemies")
+	addToggle(L, "Black Screen", "BlackScreen", function(enabled)
+		blackOverlay.Visible = enabled
 	end)
-	addToggle(p, "Disable Effects", "DisableEffects", function(enabled)
-		applyPerformanceBoost(enabled)
-	end)
-	addToggle(p, "Black Screen Saver", "BlackScreen", function(enabled)
-		blackScreenOverlay.Visible = enabled
-	end)
-	addToggle(p, "Delete Map Geometry", "DeleteMap", function(enabled)
-		applyDeleteMap(enabled)
-	end)
-	addToggle(p, "Delete Enemies", "DeleteEnemies", function(enabled)
-		applyDeleteEnemies(enabled)
-	end)
+
+	addSection(R, "Session")
+	addToggle(R, "Auto Execute", "AutoExecute")
+	addToggle(R, "Auto Reconnect", "AutoReconnect")
 end
 
-blackScreenExitBtn.MouseButton1Click:Connect(function()
+blackExitBtn.MouseButton1Click:Connect(function()
 	State.BlackScreen = false
-	blackScreenOverlay.Visible = false
+	blackOverlay.Visible = false
 end)
 
--- 10. Settings
+-- 10. SETTINGS
 do
-	local p = pages["Settings"]
-	addSectionHeader(p, "Config Manager")
-	local _, cfgBox = addInput(p, "Config name (e.g. misty_event)...", "ConfigName")
+	local L, R = pages["Settings"].Views["Default"].Left, pages["Settings"].Views["Default"].Right
+	addSection(L, "Config")
+	local cfgBox = addInput(L, "Config name", "ConfigName")
 
 	local cfgStatus = Instance.new("TextLabel")
 	cfgStatus.LayoutOrder = nextOrder()
-	cfgStatus.Size = UDim2.new(1, 0, 0, 20)
+	cfgStatus.Size = UDim2.new(1, 0, 0, 14)
 	cfgStatus.BackgroundTransparency = 1
-	cfgStatus.TextColor3 = Pal.On
-	cfgStatus.Font = Enum.Font.GothamMedium
-	cfgStatus.TextSize = 10
+	cfgStatus.TextColor3 = Pal.Accent
+	cfgStatus.Font = Enum.Font.Gotham
+	cfgStatus.TextSize = 9
 	cfgStatus.TextXAlignment = Enum.TextXAlignment.Left
-	cfgStatus.Text = "Active Config: " .. tostring(State.ConfigName)
-	cfgStatus.ZIndex = 923
-	cfgStatus.Parent = p
+	cfgStatus.Text = "Config: " .. tostring(State.ConfigName)
+	cfgStatus.ZIndex = 924
+	cfgStatus.Parent = L
+	table.insert(refreshCallbacks, function()
+		cfgStatus.TextColor3 = Pal.Accent
+	end)
 
-	addButtonRow(p, {
+	addButtons(L, {
 		{
-			text = "Create / Save",
+			text = "Create",
 			onClick = function()
 				local _, saved = saveConfig(cfgBox.Text)
-				cfgStatus.Text = "Saved Config: " .. tostring(saved)
+				cfgStatus.Text = "Created: " .. saved
 			end,
 		},
 		{
-			text = "Load Config",
+			text = "Save",
+			onClick = function()
+				local _, saved = saveConfig(cfgBox.Text)
+				cfgStatus.Text = "Saved: " .. saved
+			end,
+		},
+	})
+	addButtons(L, {
+		{
+			text = "Load",
 			onClick = function()
 				local ok, loaded = loadConfig(cfgBox.Text)
-				cfgStatus.Text = ok and ("Loaded Config: " .. tostring(loaded)) or ("Not Found: " .. tostring(loaded))
+				cfgStatus.Text = ok and ("Loaded: " .. loaded) or ("Missing: " .. loaded)
 			end,
 		},
 		{
 			text = "Delete",
 			onClick = function()
 				local _, del = deleteConfig(cfgBox.Text)
-				cfgStatus.Text = "Deleted Config: " .. tostring(del)
+				cfgStatus.Text = "Deleted: " .. del
 			end,
 		},
 	})
+	addToggle(L, "Set autoload", "SetAutoload")
+	addToggle(L, "Autoload mode", "AutoloadMode")
 
-	addToggle(p, "Auto Load Config", "AutoLoadConfig")
+	addSection(L, "Autoload-mode")
+	addToggle(L, "Autoload saved config", "AutoloadSavedConfig")
+	addButtons(L, {
+		{ text = "Refresh list", actionId = "RefreshConfigList" },
+	})
+	addButtons(L, {
+		{ text = "Copy code", actionId = "CopyConfigCode" },
+	})
+	addInput(L, "paste a config code", "ConfigCodeInput")
+	addButtons(L, {
+		{ text = "Import code", actionId = "ImportConfigCode" },
+	})
 
-	addSectionHeader(p, "Appearance & Glow")
-	addInput(p, "Theme (Midnight / Crimson / Emerald)...", "ThemePreset")
-	addToggle(p, "Window Glow", "WindowGlow")
-	addToggle(p, "Element Glow", "ElementGlow")
-	addSlider(p, "Card Opacity", "CardOpacity", 10, 100, "%")
+	addSection(R, "Theme")
+	addDropdown(R, "Preset", "ThemePreset", { "BigFoot", "Midnight", "Amber" }, applyThemeVisuals)
+	addToggle(R, "Window glow", "WindowGlow", applyThemeVisuals)
+	addToggle(R, "Element glow", "ElementGlow", applyThemeVisuals)
+	addSlider(R, "Card opacity", "CardOpacity", 20, 100, 1, "%", applyThemeVisuals)
+	addSlider(R, "Window opacity", "WindowOpacity", 40, 100, 1, "%", applyThemeVisuals)
+	addToggle(R, "Accent gradient", "AccentGradient", applyThemeVisuals)
+	addSlider(R, "Gradient angle", "GradientAngle", 0, 360, 1, "°", applyThemeVisuals)
+	addDropdown(R, "Background", "BackgroundPreset", { "Default", "Dark", "Charcoal" }, applyThemeVisuals)
+	addDropdown(R, "Element", "ElementPreset", { "Default", "Flat", "Outlined" }, applyThemeVisuals)
 end
 
--- Startup Checks
-if State.AutoLoadConfig or State.AutoLoadLastConfig then
+-- Top HUD FPS / Ping updater
+local accTime = 0
+RunService.RenderStepped:Connect(function(dt)
+	if not topHud.Visible then return end
+	accTime += dt
+	if accTime >= 0.35 then
+		local fps = math.clamp(math.floor(1 / math.max(dt, 0.001) + 0.5), 1, 240)
+		local pingMs = 99
+		pcall(function()
+			local pingItem = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]
+			if pingItem then
+				pingMs = math.floor(pingItem:GetValue() + 0.5)
+			end
+		end)
+		topHudText.Text = "BigFoot | Anime Adventures   " .. tostring(fps) .. " fps   " .. tostring(pingMs) .. " ms"
+		accTime = 0
+	end
+end)
+
+applyThemeVisuals()
+if State.SetAutoload or State.AutoloadSavedConfig or State.AutoLoadLastConfig then
 	loadConfig(State.ConfigName)
 end
-if State.UltraFPSBoost or State.DisableEffects then
-	applyPerformanceBoost(true)
-end
-if State.DeleteMap then
-	applyDeleteMap(true)
-end
-if State.DeleteEnemies then
-	applyDeleteEnemies(true)
-end
-
-selectTab("Auto Play")
+selectTab("Home")
