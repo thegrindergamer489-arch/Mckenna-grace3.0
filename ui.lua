@@ -296,7 +296,8 @@ local function CardBuilder(pageObj)
 				local sLbl = Instance.new("TextLabel", topRow); sLbl.Size = UDim2.new(0.65, 0, 1, 0); sLbl.BackgroundTransparency = 1; sLbl.TextColor3 = Pal.Text; sLbl.Font = Enum.Font.Gotham; sLbl.TextSize = 9; sLbl.TextXAlignment = Enum.TextXAlignment.Left; sLbl.TextTruncate = Enum.TextTruncate.AtEnd; sLbl.Text = lblText; sLbl.ZIndex = 627
 				local valTxt = Instance.new("TextLabel", topRow); valTxt.Size = UDim2.new(0.35, 0, 1, 0); valTxt.Position = UDim2.new(0.65, 0, 0, 0); valTxt.BackgroundTransparency = 1; valTxt.TextColor3 = Pal.Sub; valTxt.Font = Enum.Font.GothamMedium; valTxt.TextSize = 9; valTxt.TextXAlignment = Enum.TextXAlignment.Right; valTxt.ZIndex = 627
 				local track = Instance.new("Frame", frame); track.Size = UDim2.new(1, 0, 0, 5); track.Position = UDim2.fromOffset(0, 17); track.BackgroundColor3 = Pal.Off; track.ZIndex = 626; C(track, 3)
-				local fill = Instance.new("Frame", track); fill.Size = UDim2.new(0.5, 0, 1, 0); fill.BackgroundColor3 = Pal.Accentt")
+			    local fill = Instance.new("Frame", track); fill.Size = UDim2.new(0.5, 0, 1, 0); fill.BackgroundColor3 = Pal.Accent
+				
 				local function renderSlider()
 					local v = R2(UI[k] or 0); valTxt.Text = tostring(v) .. (suf or "")
 					fill.Size = UDim2.new(math.clamp(v / math.max(cap, 0.01), 0, 1), 0, 1, 0)
